@@ -38,7 +38,7 @@ export default function AboutUs({ settings, lang }: AboutUsProps) {
                                 alt="About us"
                                 fill
                                 sizes="(max-width: 900px) 100vw, 50vw"
-                                style={{ objectFit: "cover", borderRadius: "20px" }}
+                                style={{ objectFit: "cover", borderRadius: "12px" }}
                                 loading="lazy"
                             />
                             <div className="about-experience">

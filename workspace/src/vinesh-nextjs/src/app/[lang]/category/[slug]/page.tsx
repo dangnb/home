@@ -342,7 +342,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
                 textAlign: "center"
             }}>
                 <div style={{ maxWidth: "1200px", margin: "0 auto" }}>
-                    <div style={{ marginBottom: "16px", display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(16, 185, 129, 0.35)", padding: "6px 18px", borderRadius: "9999px", fontSize: "13px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px" }}>
+                    <div style={{ marginBottom: "16px", display: "inline-flex", alignItems: "center", gap: "8px", background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(16, 185, 129, 0.35)", padding: "5px 14px", borderRadius: "4px", fontSize: "12.5px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px" }}>
                         <Link href={`/${lang}`} style={{ color: "#34d399", textDecoration: "none" }}>{fallback("Trang chủ", "Home")}</Link>
                         <span style={{ color: "rgba(255, 255, 255, 0.4)" }}>/</span>
                         <span style={{ color: "#ffffff" }}>{categoryTitle}</span>

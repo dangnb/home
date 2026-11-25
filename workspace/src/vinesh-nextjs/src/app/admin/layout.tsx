@@ -46,6 +46,12 @@ export default async function AdminLayout({
                     <Link href="/admin/slides" className="admin-nav-item">
                         <i className="ph ph-images" style={{ fontSize: "20px" }}></i> Quản lý Slider / Băng rôn
                     </Link>
+                    <Link href="/admin/courses" className="admin-nav-item">
+                        <i className="ph ph-graduation-cap" style={{ fontSize: "20px" }}></i> Quản lý Khóa học
+                    </Link>
+                    <Link href="/admin/enrollments" className="admin-nav-item">
+                        <i className="ph ph-user-check" style={{ fontSize: "20px" }}></i> Học viên Đăng ký
+                    </Link>
 
                     {/* Visible to Both ADMIN and EDITOR */}
                     {(role === "ADMIN" || role === "EDITOR") && (

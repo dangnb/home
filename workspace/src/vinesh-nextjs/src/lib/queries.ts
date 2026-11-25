@@ -128,3 +128,39 @@ export const getServiceById = cache(async (id: string) => {
     })
     .catch(() => null);
 });
+
+/**
+ * Lấy tối đa 6 khóa học nổi bật đang hoạt động.
+ */
+export const getFeaturedCourses = cache(async () => {
+  return prisma.course
+    .findMany({
+      where: { isActive: true, isFeatured: true },
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+      take: 6,
+    })
+    .catch(() => []);
+});
+
+/**
+ * Lấy toàn bộ khóa học đang hoạt động.
+ */
+export const getAllActiveCourses = cache(async () => {
+  return prisma.course
+    .findMany({
+      where: { isActive: true },
+      orderBy: [{ order: "asc" }, { createdAt: "desc" }],
+    })
+    .catch(() => []);
+});
+
+/**
+ * Lấy chi tiết khóa học đang hoạt động theo slug.
+ */
+export const getCourseBySlug = cache(async (slug: string) => {
+  return prisma.course
+    .findFirst({
+      where: { slug, isActive: true },
+    })
+    .catch(() => null);
+});

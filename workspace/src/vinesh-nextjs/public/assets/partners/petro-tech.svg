@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 56" width="210" height="56" fill="none">
+  <rect x="4" y="10" width="36" height="36" rx="6" fill="#0369A1"/>
+  <path d="M22 16C22 16 14 25.2 14 31C14 35.4 17.6 39 22 39C26.4 39 30 35.4 30 31C30 25.2 22 16 22 16Z" fill="#38BDF8"/>
+  <path d="M22 24C22 24 18 28.5 18 31.5C18 33.7 19.8 35.5 22 35.5C24.2 35.5 26 33.7 26 31.5C26 28.5 22 24 22 24Z" fill="#FFFFFF"/>
+  <text x="50" y="29" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="17" font-weight="800" letter-spacing="0.3">Petro<tspan fill="#0284C7">Tech</tspan></text>
+  <text x="50" y="43" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.3">ENERGY GROUP</text>
+</svg>

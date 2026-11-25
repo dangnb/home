@@ -37,16 +37,16 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
 
   // Settings for main slide
   const title = isVi
-    ? (settings?.heroTitle || "An Toàn - Sức Khỏe - Môi Trường")
-    : (settings?.[`heroTitle_${lang}`] || "Safety - Health - Environment");
+    ? (settings?.heroTitle || "An Toàn & Môi Trường Doanh Nghiệp")
+    : (settings?.[`heroTitle_${lang}`] || "Enterprise Safety & Environment");
 
   const subtitle = isVi
-    ? (settings?.heroSubtitle || "Giải pháp tổng thể & toàn diện")
-    : (settings?.[`heroSubtitle_${lang}`] || "Comprehensive Enterprise Solutions");
+    ? (settings?.heroSubtitle || "Giải pháp kỹ thuật toàn diện")
+    : (settings?.[`heroSubtitle_${lang}`] || "Comprehensive Technical Solutions");
 
   const desc = isVi
-    ? (settings?.heroDesc || "Đồng hành cùng doanh nghiệp phát triển bền vững với các dịch vụ kiểm định, chứng nhận và huấn luyện an toàn hàng đầu.")
-    : (settings?.[`heroDesc_${lang}`] || "Partnering with enterprises for sustainable growth through leading inspection, certification, and safety training services.");
+    ? (settings?.heroDesc || "Đồng hành cùng doanh nghiệp với dịch vụ kiểm định, chứng nhận và huấn luyện an toàn chuẩn quốc gia.")
+    : (settings?.[`heroDesc_${lang}`] || "Trusted inspection, certification, and occupational safety training for sustainable enterprise operations.");
 
   const bgImage1 = settings?.heroImage1 || settings?.heroImage || "/assets/hero.png";
 
@@ -58,7 +58,7 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
     return settings?.[`${key}_${lang}`] || enDefault;
   };
 
-  // Default fallback slides with rich content
+  // Default fallback slides with concise, high-impact copy
   const defaultSlides = [
     {
       bgImage: bgImage1,
@@ -69,16 +69,16 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
     },
     {
       bgImage: settings?.heroImage2 || "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?q=80&w=2000&auto=format&fit=crop",
-      subtitle: t("heroSubtitle2", "Tiêu chuẩn kiểm định cao cấp", "Certified Top Standards"),
-      title: t("heroTitle2", "Kiểm Định Máy Móc & Thiết Bị Tự Động", "Automated Machinery Inspection"),
-      desc: t("heroDesc2", "Hệ thống trang thiết bị hiện đại, đảm bảo quy trình kiểm định chính xác, khách quan và tin cậy tuyệt đối.", "Modern machinery and equipment, ensuring the most accurate, objective, and reliable results."),
+      subtitle: t("heroSubtitle2", "Kiểm định kỹ thuật an toàn", "Safety Technical Inspection"),
+      title: t("heroTitle2", "Kiểm Định Thiết Bị Chuẩn Quốc Gia", "Certified Equipment Inspection"),
+      desc: t("heroDesc2", "Quy trình đo kiểm chính xác, khách quan và cấp chứng nhận nhanh chóng cho doanh nghiệp.", "Accurate, objective testing and rapid regulatory certification for industrial facilities."),
       linkUrl: `/${lang}#services`
     },
     {
       bgImage: settings?.heroImage3 || "https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&w=2000&auto=format&fit=crop",
-      subtitle: t("heroSubtitle3", "Kinh nghiệm & Uy tín 10+ năm", "10+ Years of Excellence"),
-      title: t("heroTitle3", "Đội Ngũ Chuyên Gia Tận Tâm & Giàu Kinh Nghiệm", "Dedicated & Experienced Experts"),
-      desc: t("heroDesc3", "Đồng hành mang lại sự an tâm, an toàn và giải pháp tối ưu cho hàng trăm đối tác doanh nghiệp.", "Bringing absolute peace of mind, high safety standards, and optimal solutions to hundreds of corporate partners."),
+      subtitle: t("heroSubtitle3", "Chứng nhận & Đào tạo", "Certification & Training"),
+      title: t("heroTitle3", "Chứng Nhận ISO & Huấn Luyện ATVSLĐ", "ISO Standards & Safety Training"),
+      desc: t("heroDesc3", "Tư vấn ISO 9001, 14001, 45001 và đào tạo cấp thẻ an toàn nhóm 1–6 toàn diện.", "Comprehensive ISO 9001, 14001, 45001 auditing and occupational safety certification."),
       linkUrl: `/${lang}#services`
     }
   ];
@@ -128,8 +128,8 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
           </div>
           <div className="container hero-slider-content hero-grid-content">
             {slide.subtitle && (
-              <div className="hero-slider-badge">
-                <i className="ph-fill ph-sparkle"></i>
+              <div className="hero-eyebrow">
+                <span className="hero-eyebrow-line" aria-hidden="true" />
                 <span>{slide.subtitle}</span>
               </div>
             )}
@@ -140,7 +140,7 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
                 {exploreText} <i className="ph ph-arrow-right"></i>
               </Link>
               <Link href={`/${lang}/lien-he`} className="btn btn-outline">
-                <i className="ph ph-chat-teardrop-dots"></i> {contactText}
+                {contactText}
               </Link>
             </div>
           </div>
@@ -153,10 +153,20 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
 
       {/* Slider Controls */}
       <div className="slider-controls">
-        <button className="slider-arrow" onClick={() => setCurrentSlide((currentSlide - 1 + slides.length) % slides.length)}>
+        <button
+          type="button"
+          className="slider-arrow"
+          aria-label={fallback("Slide trước", "Previous slide")}
+          onClick={() => setCurrentSlide((currentSlide - 1 + slides.length) % slides.length)}
+        >
           <i className="ph ph-caret-left"></i>
         </button>
-        <button className="slider-arrow" onClick={() => setCurrentSlide((currentSlide + 1) % slides.length)}>
+        <button
+          type="button"
+          className="slider-arrow"
+          aria-label={fallback("Slide tiếp theo", "Next slide")}
+          onClick={() => setCurrentSlide((currentSlide + 1) % slides.length)}
+        >
           <i className="ph ph-caret-right"></i>
         </button>
       </div>
@@ -166,14 +176,6 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
           <span key={i} className={`slider-dot ${i === currentSlide ? "active" : ""}`} onClick={() => setCurrentSlide(i)}></span>
         ))}
       </div>
-
-      <a href={`/${lang}#about`} className="hero-scroll-cue" aria-label={fallback("Cuộn xuống để khám phá", "Scroll down to explore")}>
-        <span className="hero-scroll-mouse" aria-hidden="true">
-          <span className="hero-scroll-wheel" />
-        </span>
-        <span>{fallback("Khám phá", "Explore")}</span>
-        <i className="ph ph-arrow-down" aria-hidden="true"></i>
-      </a>
     </section>
   );
 }

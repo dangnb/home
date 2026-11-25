@@ -4,6 +4,7 @@ import {
     getActiveLanguages,
     getActiveSlides,
     getAllServices,
+    getFeaturedCourses,
     getSettingsMap,
     sanitizeServiceImageUrl,
 } from "@/lib/queries";
@@ -11,6 +12,7 @@ import { getSiteUrl } from "@/lib/utils";
 import Hero from "@/components/Hero";
 import TrustStats from "@/components/TrustStats";
 import Services from "@/components/Services";
+import CoursesSection from "@/components/CoursesSection";
 import AboutUs from "@/components/AboutUs";
 import WhyChooseUs from "@/components/WhyChooseUs";
 import Partners from "@/components/Partners";
@@ -46,16 +48,22 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
     const { lang } = await params;
 
-    const [rawServices, settings, dbSlides] = await Promise.all([
+    const [rawServices, settings, dbSlides, rawFeaturedCourses] = await Promise.all([
         getAllServices(),
         getSettingsMap(),
         getActiveSlides(),
+        getFeaturedCourses(),
     ]);
 
     // Sanitize any broken image URLs
     const services = rawServices.map(svc => ({
         ...svc,
         imageUrl: sanitizeServiceImageUrl(svc.imageUrl),
+    }));
+
+    const featuredCourses = rawFeaturedCourses.map(course => ({
+        ...course,
+        imageUrl: sanitizeServiceImageUrl(course.imageUrl),
     }));
 
     const siteUrl = getSiteUrl();
@@ -86,6 +94,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <TrustStats lang={lang} />
             <AboutUs settings={settings} lang={lang} />
             <Services services={services} settings={settings} lang={lang} />
+            <CoursesSection courses={featuredCourses} lang={lang} />
             <WhyChooseUs lang={lang} />
             <Partners lang={lang} settings={settings} />
             <Testimonials lang={lang} settings={settings} />

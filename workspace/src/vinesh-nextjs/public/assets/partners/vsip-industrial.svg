@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 56" width="210" height="56" fill="none">
+  <rect x="4" y="10" width="36" height="36" rx="6" fill="#0F172A"/>
+  <path d="M13 19L22 37L31 19" stroke="#10B981" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="19" y="15" width="6" height="4" rx="1" fill="#34D399"/>
+  <text x="50" y="29" fill="#0F172A" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" letter-spacing="0.8">VSIP</text>
+  <text x="50" y="43" fill="#64748B" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="9.5" font-weight="700" letter-spacing="1.4">INDUSTRIAL PARK</text>
+</svg>

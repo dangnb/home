@@ -9,18 +9,29 @@ interface PartnersProps {
 export default function Partners({ lang, settings }: PartnersProps) {
     const fallback = (vi: string, en: string) => lang === "vi" ? vi : en;
 
+    const defaultPartners: { url: string; name: string }[] = [
+        { name: "VSIP Industrial Park", url: "/assets/partners/vsip-industrial.svg" },
+        { name: "PetroTech Energy Group", url: "/assets/partners/petro-tech.svg" },
+        { name: "VinaSteel Heavy Industries", url: "/assets/partners/vinasteel.svg" },
+        { name: "Mekong Foods JSC", url: "/assets/partners/mekong-food.svg" },
+        { name: "Saigon Logistics", url: "/assets/partners/saigon-logistics.svg" },
+        { name: "Pacific Pharma GMP", url: "/assets/partners/pacific-pharma.svg" },
+        { name: "VietBuild M&E Engineering", url: "/assets/partners/vietbuild-mep.svg" },
+        { name: "GreenPower Vietnam", url: "/assets/partners/greenpower-vn.svg" },
+    ];
+
+    const defaultNameByUrl = new Map(defaultPartners.map((item) => [item.url, item.name]));
+
     // Parse dynamic partners from settings
     let partners: { url: string; name: string }[] = [];
     if (settings?.partnerLogos && settings.partnerLogos.trim() !== '') {
         const urls = settings.partnerLogos.split('\n').map(u => u.trim()).filter(u => u !== '');
-        partners = urls.map((url, i) => ({ url, name: `Partner ${i + 1}` }));
+        partners = urls.map((url, i) => ({
+            url,
+            name: defaultNameByUrl.get(url) || `Partner ${i + 1}`,
+        }));
     } else {
-        // Fallback placeholders if not configured
-        partners = [
-            { name: "Placeholder 1", url: "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?w=300&h=150&fit=crop" },
-            { name: "Placeholder 2", url: "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?w=300&h=150&fit=crop" },
-            { name: "Placeholder 3", url: "https://images.unsplash.com/photo-1599305445671-ac291c95aaa9?w=300&h=150&fit=crop" },
-        ];
+        partners = defaultPartners;
     }
 
     const baseTrack: { url: string; name: string }[] = [];
@@ -51,10 +62,10 @@ export default function Partners({ lang, settings }: PartnersProps) {
                                     <Image
                                         src={partner.url}
                                         alt={partner.name}
-                                        width={150}
-                                        height={42}
+                                        width={215}
+                                        height={56}
                                         unoptimized
-                                        style={{ height: "42px", width: "auto", objectFit: "contain" }}
+                                        style={{ height: "46px", width: "auto", objectFit: "contain" }}
                                     />
                                 </div>
                             ))}
@@ -63,10 +74,10 @@ export default function Partners({ lang, settings }: PartnersProps) {
                                     <Image
                                         src={partner.url}
                                         alt=""
-                                        width={150}
-                                        height={42}
+                                        width={215}
+                                        height={56}
                                         unoptimized
-                                        style={{ height: "42px", width: "auto", objectFit: "contain" }}
+                                        style={{ height: "46px", width: "auto", objectFit: "contain" }}
                                     />
                                 </div>
                             ))}

@@ -202,7 +202,7 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                 </Link>
               </li>
 
-              {menuCategories.slice(0, 5).map(cat => {
+              {menuCategories.slice(0, 4).map(cat => {
                 let displayTitle = cat.slug;
                 if (cat.translations) {
                   try {
@@ -259,14 +259,14 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                 );
               })}
 
-              {/* Nếu có hơn 5 danh mục, gom gọn danh mục phụ vào menu dropdown 'Thêm' */}
-              {menuCategories.length > 5 && (
+              {/* Nếu có hơn 4 danh mục, gom gọn danh mục phụ vào menu dropdown 'Thêm' */}
+              {menuCategories.length > 4 && (
                 <li>
                   <span className="overflow-menu-trigger">
                     {fallback("Thêm", "More")} <i className="ph ph-caret-down"></i>
                   </span>
                   <ul className="sub-menu sub-menu-right">
-                    {menuCategories.slice(5).map(cat => {
+                    {menuCategories.slice(4).map(cat => {
                       let displayTitle = cat.slug;
                       if (cat.translations) {
                         try {
@@ -286,6 +286,11 @@ export default function Header({ settings, lang, languages = [], menuCategories 
               )}
 
               {/* Dynamic menu ends here */}
+              <li>
+                <Link href={`/${lang}/khoa-hoc`} className={pathname.includes("/khoa-hoc") ? "active" : ""}>
+                  {fallback("Khóa học", "Courses")}
+                </Link>
+              </li>
               <li>
                 <Link href={`/${lang}/lien-he`} className={pathname.includes("/lien-he") ? "active" : ""}>
                   {fallback("Liên hệ", "Contact")}
@@ -376,6 +381,15 @@ export default function Header({ settings, lang, languages = [], menuCategories 
               </li>
             );
           })}
+          <li>
+            <Link
+              href={`/${lang}/khoa-hoc`}
+              className={pathname.includes("/khoa-hoc") ? "active" : ""}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {fallback("Khóa học", "Courses")}
+            </Link>
+          </li>
           <li><Link href={`/${lang}/lien-he`} onClick={() => setMobileMenuOpen(false)}>{fallback("Liên hệ", "Contact")}</Link></li>
         </ul>
 

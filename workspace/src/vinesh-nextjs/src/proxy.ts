@@ -89,9 +89,9 @@ export async function proxy(request: NextRequest) {
     }
 
     // ═══════════════════════════════════════════
-    // 2. RATE LIMITING CHO API CONTACT
+    // 2. RATE LIMITING CHO API CONTACT & ENROLLMENTS
     // ═══════════════════════════════════════════
-    if (pathname === "/api/contact" && request.method === "POST") {
+    if ((pathname === "/api/contact" || pathname === "/api/enrollments") && request.method === "POST") {
         const ip =
             request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
             request.headers.get("x-real-ip") ||

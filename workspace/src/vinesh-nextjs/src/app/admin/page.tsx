@@ -1,8 +1,13 @@
 import prisma from "@/lib/prisma";
+import Link from "next/link";
 
 export default async function AdminDashboard() {
-    const serviceCount = await prisma.service.count().catch(() => 0);
-    const settingsCount = await prisma.setting.count().catch(() => 0);
+    const [serviceCount, settingsCount, courseCount, newEnrollmentCount] = await Promise.all([
+        prisma.service.count().catch(() => 0),
+        prisma.setting.count().catch(() => 0),
+        prisma.course.count().catch(() => 0),
+        prisma.courseEnrollment.count({ where: { status: "NEW" } }).catch(() => 0),
+    ]);
 
     return (
         <div className="admin-container-large">
@@ -32,6 +37,30 @@ export default async function AdminDashboard() {
                         <p style={{ margin: "4px 0 0", fontSize: "1.8rem", fontWeight: "700", color: "#0f172a" }}>{settingsCount}</p>
                     </div>
                 </div>
+
+                {/* Stat Card 3 - Courses */}
+                <Link href="/admin/courses" className="admin-stat-card" style={{ textDecoration: "none", color: "inherit" }}>
+                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(5, 150, 105, 0.12)", color: "#059669" }}>
+                        <i className="ph ph-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h3 style={{ margin: 0, fontSize: "0.9rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Tổng Khóa học</h3>
+                        <p style={{ margin: "4px 0 0", fontSize: "1.8rem", fontWeight: "700", color: "#0f172a" }}>{courseCount}</p>
+                        <span style={{ fontSize: "0.8rem", color: "#059669", fontWeight: 600 }}>Quản lý khóa học →</span>
+                    </div>
+                </Link>
+
+                {/* Stat Card 4 - New Enrollments */}
+                <Link href="/admin/enrollments" className="admin-stat-card" style={{ textDecoration: "none", color: "inherit" }}>
+                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(245, 158, 11, 0.14)", color: "#d97706" }}>
+                        <i className="ph ph-user-check"></i>
+                    </div>
+                    <div>
+                        <h3 style={{ margin: 0, fontSize: "0.9rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>Đăng ký mới</h3>
+                        <p style={{ margin: "4px 0 0", fontSize: "1.8rem", fontWeight: "700", color: "#0f172a" }}>{newEnrollmentCount}</p>
+                        <span style={{ fontSize: "0.8rem", color: "#d97706", fontWeight: 600 }}>Xem học viên →</span>
+                    </div>
+                </Link>
             </div>
 
             <div className="admin-card">

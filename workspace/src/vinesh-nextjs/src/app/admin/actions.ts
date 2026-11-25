@@ -13,6 +13,8 @@ interface CloudinaryUploadResult {
 }
 
 const ALLOWED_ROLES = new Set(["USER", "EDITOR", "ADMIN"]);
+const ALLOWED_COURSE_FORMATS = new Set(["OFFLINE", "ONLINE", "HYBRID"]);
+const ALLOWED_ENROLLMENT_STATUSES = new Set(["NEW", "CONTACTED", "CONFIRMED", "CANCELLED"]);
 const ALLOWED_IMAGE_TYPES = new Set([
     "image/jpeg",
     "image/png",
@@ -465,5 +467,174 @@ export async function uploadEditorImage(formData: FormData) {
     }
 
     return { success: false, error: "Upload failed" };
+}
+
+export async function saveCourse(id: string | undefined, formData: FormData) {
+    await requireAdmin();
+
+    const slug = ((formData.get("slug") as string | null) ?? "").trim().toLowerCase();
+    if (!slug || !/^[a-z0-9-]+$/.test(slug)) {
+        throw new Error("Đường dẫn (Slug) không hợp lệ (chỉ gồm chữ thường, số và dấu gạch ngang).");
+    }
+
+    const title = ((formData.get("title") as string | null) ?? "").trim();
+    if (!title) {
+        throw new Error("Tên khóa học không được để trống.");
+    }
+
+    const summary = ((formData.get("summary") as string | null) ?? "").trim();
+    const content = (formData.get("content") as string | null) ?? "";
+    const duration = ((formData.get("duration") as string | null) ?? "").trim() || null;
+    const schedule = ((formData.get("schedule") as string | null) ?? "").trim() || null;
+    const certificate = ((formData.get("certificate") as string | null) ?? "").trim() || null;
+
+    const priceRaw = ((formData.get("price") as string | null) ?? "").trim();
+    let price = 0;
+    if (priceRaw !== "") {
+        const parsedPrice = Number(priceRaw);
+        if (!Number.isInteger(parsedPrice) || parsedPrice < 0) {
+            throw new Error("Học phí phải là số nguyên lớn hơn hoặc bằng 0.");
+        }
+        price = parsedPrice;
+    }
+
+    const orderRaw = ((formData.get("order") as string | null) ?? "").trim();
+    const order = orderRaw ? parseInt(orderRaw, 10) || 0 : 0;
+
+    const formatRaw = ((formData.get("format") as string | null) ?? "").trim().toUpperCase();
+    const format = formatRaw || "OFFLINE";
+    if (!ALLOWED_COURSE_FORMATS.has(format)) {
+        throw new Error("Hình thức đào tạo không hợp lệ (chỉ chấp nhận OFFLINE, ONLINE, HYBRID).");
+    }
+
+    const isFeaturedVal = formData.get("isFeatured");
+    const isFeatured = isFeaturedVal === "true" || isFeaturedVal === "on";
+    const isActiveVal = formData.get("isActive");
+    const isActive = isActiveVal === "true" || isActiveVal === "on";
+
+    let imageUrl = ((formData.get("existingImageUrl") as string | null) ?? "").trim();
+    const imageFile = formData.get("imageFile") as File | null;
+
+    if (imageFile && typeof imageFile === "object" && imageFile.size > 0) {
+        validateImageFile(imageFile, "Khóa học");
+        const bytes = await imageFile.arrayBuffer();
+        const buffer = Buffer.from(bytes);
+        const cloudinaryResult = await uploadImageToCloudinary(buffer, "courses");
+        imageUrl = cloudinaryResult.secure_url;
+    }
+
+    if (!imageUrl) {
+        imageUrl = ((formData.get("imageUrl") as string | null) ?? "").trim() || "/assets/service1.png";
+    }
+
+    const translations: Record<
+        string,
+        { title: string; summary: string; content: string; schedule: string; certificate: string }
+    > = {};
+
+    const ensureLocale = (code: string) => {
+        if (!translations[code]) {
+            translations[code] = { title: "", summary: "", content: "", schedule: "", certificate: "" };
+        }
+        return translations[code];
+    };
+
+    const entries = Array.from(formData.entries());
+    entries.forEach(([key, value]) => {
+        if (typeof value !== "string") return;
+        if (key.startsWith("title_")) {
+            ensureLocale(key.replace("title_", "")).title = value.trim();
+        } else if (key.startsWith("summary_")) {
+            ensureLocale(key.replace("summary_", "")).summary = value.trim();
+        } else if (key.startsWith("content_")) {
+            ensureLocale(key.replace("content_", "")).content = value;
+        } else if (key.startsWith("schedule_")) {
+            ensureLocale(key.replace("schedule_", "")).schedule = value.trim();
+        } else if (key.startsWith("certificate_")) {
+            ensureLocale(key.replace("certificate_", "")).certificate = value.trim();
+        }
+    });
+
+    translations.vi = {
+        title,
+        summary: summary || "",
+        content: content || "",
+        schedule: schedule || "",
+        certificate: certificate || "",
+    };
+
+    const translationsString = JSON.stringify(translations);
+    const data = {
+        slug,
+        title,
+        summary: summary || null,
+        content: content || null,
+        translations: translationsString,
+        imageUrl,
+        price,
+        duration,
+        schedule,
+        format,
+        certificate,
+        isFeatured,
+        isActive,
+        order,
+    };
+
+    try {
+        if (id && id !== "new") {
+            await prisma.course.update({
+                where: { id },
+                data,
+            });
+        } else {
+            await prisma.course.create({
+                data,
+            });
+        }
+    } catch (err) {
+        if (
+            typeof err === "object" &&
+            err !== null &&
+            "code" in err &&
+            (err as { code?: string }).code === "P2002"
+        ) {
+            throw new Error("Đường dẫn (Slug) khóa học này đã tồn tại.");
+        }
+        console.error("❌ saveCourse error:", err);
+        throw new Error("Lỗi lưu khóa học. Vui lòng thử lại.");
+    }
+
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/courses");
+    return { success: true };
+}
+
+export async function deleteCourse(id: string) {
+    await requireAdmin();
+    await prisma.course.delete({ where: { id } });
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/enrollments");
+}
+
+export async function updateEnrollmentStatus(id: string, status: string) {
+    await requireAdmin();
+    if (!ALLOWED_ENROLLMENT_STATUSES.has(status)) {
+        throw new Error("Trạng thái đăng ký không hợp lệ (chỉ chấp nhận NEW, CONTACTED, CONFIRMED, CANCELLED).");
+    }
+    await prisma.courseEnrollment.update({
+        where: { id },
+        data: { status },
+    });
+    revalidatePath("/admin/enrollments");
+    revalidatePath("/admin");
+}
+
+export async function deleteEnrollment(id: string) {
+    await requireAdmin();
+    await prisma.courseEnrollment.delete({ where: { id } });
+    revalidatePath("/admin/enrollments");
+    revalidatePath("/admin");
 }
 
