@@ -1,4 +1,6 @@
 import prisma from "@/lib/prisma";
+import { sanitizeServiceImageUrl } from "@/lib/queries";
+import { stripHtml } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 import { deleteService } from "../actions";
@@ -32,9 +34,8 @@ export default async function ServicesPage() {
                         <tbody>
                             {services.map((svc: Service) => {
                                 const delAction = deleteService.bind(null, svc.id);
-                                const safeImg = (svc.imageUrl && !svc.imageUrl.includes("photo-1504917599217"))
-                                    ? svc.imageUrl
-                                    : "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop";
+                                const safeImg = sanitizeServiceImageUrl(svc.imageUrl);
+                                const plainDescription = stripHtml(svc.description);
 
                                 return (
                                     <tr key={svc.id}>
@@ -49,8 +50,8 @@ export default async function ServicesPage() {
                                         <td>
                                             <strong style={{ display: "block", fontSize: "1rem" }}>{svc.title}</strong>
                                             <span style={{ fontSize: "0.85rem", color: "#64748b" }}>
-                                                {svc.description
-                                                    ? (svc.description.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim().substring(0, 80) + (svc.description.length > 80 ? '...' : ''))
+                                                {plainDescription
+                                                    ? (plainDescription.length > 80 ? `${plainDescription.slice(0, 80)}...` : plainDescription)
                                                     : "Không có mô tả"}
                                             </span>
                                         </td>

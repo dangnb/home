@@ -13,7 +13,7 @@ export const authOptions: NextAuthOptions = {
             },
             async authorize(credentials) {
                 if (!credentials?.email || !credentials?.password) {
-                    throw new Error("Missing email or password");
+                    throw new Error("Invalid credentials");
                 }
 
                 const user = await prisma.user.findUnique({
@@ -30,9 +30,13 @@ export const authOptions: NextAuthOptions = {
                     throw new Error("Invalid credentials");
                 }
 
-                // Trả về user (không auto-upgrade hardcoded nữa → bảo mật)
-
-                return user;
+                // Chỉ trả về thông tin cần thiết, không trả password hash
+                return {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    role: user.role,
+                };
             }
         })
     ],
@@ -50,6 +54,17 @@ export const authOptions: NextAuthOptions = {
             if (user) {
                 token.role = (user as { role?: string }).role;
                 token.id = user.id;
+            } else if (token.id) {
+                const dbUser = await prisma.user.findUnique({
+                    where: { id: String(token.id) },
+                    select: { role: true },
+                });
+                if (!dbUser) {
+                    token.role = "REVOKED";
+                    token.id = undefined;
+                } else {
+                    token.role = dbUser.role;
+                }
             }
             return token;
         },

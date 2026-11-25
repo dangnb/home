@@ -20,11 +20,11 @@
 
 .site-header-wrapper.scrolled {
   position: fixed;
-  background: rgba(15, 23, 42, 0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(9, 14, 23, 0.84);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 10px 35px -6px rgba(0, 0, 0, 0.4);
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
 }
 
 /* TOP NAVBAR ROW */
@@ -346,9 +346,10 @@
 }
 
 .site-logo-text {
+  font-family: var(--font-display, var(--font-primary, 'Inter', sans-serif));
   font-size: 21px;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: #ffffff;
 }
 
@@ -378,6 +379,7 @@
   gap: 5px;
   padding: 6px 12px;
   border-radius: 9999px;
+  border: 1px solid transparent;
   white-space: nowrap !important;
   cursor: pointer;
   user-select: none;
@@ -386,10 +388,32 @@
 }
 
 .main-menu > li > a:hover,
-.main-menu > li > a.active,
 .main-menu > li:hover > .overflow-menu-trigger {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.16);
   color: #ffffff;
+}
+
+.main-menu > li > a.active {
+  background: rgba(16, 185, 129, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.22);
+}
+
+.main-menu > li > a.active::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+  flex-shrink: 0;
+}
+
+.main-menu > li > a.active:hover {
+  background: rgba(16, 185, 129, 0.26);
+  border-color: rgba(52, 211, 153, 0.5);
 }
 
 .main-menu > li > a i,
@@ -595,4 +619,15 @@
   margin-top: auto;
   padding-top: 30px;
   border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header-wrapper,
+  .mobile-nav-overlay,
+  .lang-dropdown-menu,
+  .main-menu .sub-menu,
+  .site-logo-icon {
+    animation: none !important;
+    transition: none !important;
+  }
 }

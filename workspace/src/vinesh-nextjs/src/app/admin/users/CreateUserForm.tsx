@@ -1,28 +1,38 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createUser } from "../actions";
 import FormInput from "@/components/ui/FormInput";
 
 export default function CreateUserForm() {
+    const router = useRouter();
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
+        const form = e.currentTarget;
         setLoading(true);
         setError(null);
-        const fd = new FormData(e.currentTarget);
-        const res = await createUser(fd);
+        const fd = new FormData(form);
 
-        if (res?.error) {
-            setError(res.error);
-        } else {
-            setOpen(false);
-            (e.target as HTMLFormElement).reset();
+        try {
+            const res = await createUser(fd);
+
+            if (res?.error) {
+                setError(res.error);
+            } else {
+                form.reset();
+                setOpen(false);
+                router.refresh();
+            }
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Tạo tài khoản thất bại!");
+        } finally {
+            setLoading(false);
         }
-        setLoading(false);
     }
 
     if (!open) {

@@ -14,6 +14,7 @@ export default function LoginPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
+        setError("");
 
         const res = await signIn("credentials", {
             email,
@@ -24,10 +25,29 @@ export default function LoginPage() {
         if (res?.error) {
             setError("Sai thông tin đăng nhập!");
             setLoading(false);
-        } else {
-            router.push("/admin");
-            router.refresh();
+            return;
         }
+
+        const rawCallback = new URLSearchParams(window.location.search).get("callbackUrl");
+        const safeCallbackUrl =
+            rawCallback && rawCallback.startsWith("/") && !rawCallback.startsWith("//") && !rawCallback.includes("\\")
+                ? rawCallback
+                : "/admin";
+
+        try {
+            const sessionRes = await fetch("/api/auth/session");
+            const sessionData = sessionRes.ok ? await sessionRes.json() : null;
+            const role = sessionData?.user?.role;
+
+            if (role === "ADMIN" || role === "EDITOR") {
+                router.push(safeCallbackUrl);
+            } else {
+                router.push("/vi");
+            }
+        } catch {
+            router.push("/vi");
+        }
+        router.refresh();
     };
 
     return (

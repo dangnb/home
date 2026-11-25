@@ -19,6 +19,10 @@ export default async function AdminLayout({
 
     const role = (session.user as { role?: string })?.role || "USER";
 
+    if (role !== "ADMIN" && role !== "EDITOR") {
+        redirect("/vi");
+    }
+
     return (
         <div className="admin-wrapper">
             {/* Sidebar */}

@@ -10,6 +10,7 @@ interface ContactFormProps {
 export default function ContactForm({ lang }: ContactFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [errorMsg, setErrorMsg] = useState("");
 
   const t = {
     title: lang === "vi" ? "Gửi Tin Nhắn Cho Chúng Tôi" : "Send Us A Message",
@@ -25,10 +26,12 @@ export default function ContactForm({ lang }: ContactFormProps) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setIsSubmitting(true);
     setStatus("idle");
+    setErrorMsg("");
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData(form);
     const data = {
       name: formData.get("name"),
       email: formData.get("email"),
@@ -45,11 +48,14 @@ export default function ContactForm({ lang }: ContactFormProps) {
 
       if (res.ok) {
         setStatus("success");
-        (e.target as HTMLFormElement).reset();
+        form.reset();
       } else {
+        const resData = await res.json().catch(() => null);
+        setErrorMsg(typeof resData?.error === "string" && resData.error ? resData.error : t.error);
         setStatus("error");
       }
     } catch (_error) {
+      setErrorMsg(t.error);
       setStatus("error");
     } finally {
       setIsSubmitting(false);
@@ -100,7 +106,7 @@ export default function ContactForm({ lang }: ContactFormProps) {
         {status === "error" && (
           <div className="form-message error">
             <i className="ph-fill ph-warning-circle" style={{ fontSize: "20px" }}></i>
-            {t.error}
+            {errorMsg || t.error}
           </div>
         )}
       </form>

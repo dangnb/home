@@ -1,18 +1,27 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import ScrollToTop from "@/components/ui/ScrollToTop";
 import NextTopLoader from 'nextjs-toploader';
 import AosInitializer from "@/components/ui/AosInitializer";
+import { getSiteUrl } from "@/lib/utils";
+
+const siteUrl = getSiteUrl();
 
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin", "vietnamese"],
+  variable: "--font-heading",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://home-theta-blue.vercel.app'),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "WebCare | Giải pháp Doanh nghiệp Toàn diện & Bền vững",
     template: "%s | WebCare"
@@ -23,7 +32,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "WebCare | Giải pháp Doanh nghiệp Toàn diện & Bền vững",
     description: "Đồng hành cùng doanh nghiệp phát triển bền vững với các giải pháp tư vấn, dịch vụ kỹ thuật và hỗ trợ chuyên nghiệp hàng đầu.",
-    url: 'https://home-theta-blue.vercel.app',
+    url: siteUrl,
     siteName: 'WebCare',
     images: [
       {
@@ -61,7 +70,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="vi"
+      className={`${inter.variable} ${plusJakarta.variable}`}
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+    >
       <head>
         <link rel="preconnect" href="https://unpkg.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://unpkg.com" />

@@ -12,10 +12,28 @@ interface CloudinaryUploadResult {
     [key: string]: unknown;
 }
 
+const ALLOWED_ROLES = new Set(["USER", "EDITOR", "ADMIN"]);
+const ALLOWED_IMAGE_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+]);
+
+function validateImageFile(file: File, label: string = "ảnh") {
+    if (file.size > 5 * 1024 * 1024) {
+        throw new Error(`Kích thước file ${label} vượt quá 5MB`);
+    }
+    if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+        throw new Error(`Định dạng file ${label} không hợp lệ (chỉ chấp nhận JPEG, PNG, WebP, GIF, AVIF)`);
+    }
+}
+
 const uploadImageToCloudinary = (buffer: Buffer, folderName: string = "nextjs_uploads"): Promise<CloudinaryUploadResult> => {
     return new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
-            { folder: folderName },
+            { folder: folderName, resource_type: "image" },
             (error, result) => {
                 if (error) return reject(error);
                 resolve(result as CloudinaryUploadResult);
@@ -54,12 +72,12 @@ export async function updateSettings(formData: FormData) {
     const entries = Array.from(formData.entries());
 
     for (const [key, value] of entries) {
-        if (typeof value === "object" && value !== null && "size" in value && (value as File).size > 0) {
-            // Validate File Size (Max 5MB)
-            const file = value as File;
-            if (file.size > 5 * 1024 * 1024) throw new Error("File quá lớn, yêu cầu < 5MB");
+        if (key.startsWith("$ACTION_")) continue;
 
-            // It's a file
+        if (typeof value === "object" && value !== null && "size" in value && (value as File).size > 0) {
+            const file = value as File;
+            validateImageFile(file, "ảnh Cấu hình");
+
             const bytes = await file.arrayBuffer();
             const buffer = Buffer.from(bytes);
 
@@ -71,13 +89,11 @@ export async function updateSettings(formData: FormData) {
                 create: { key, value: publicUrl }
             });
         } else if (typeof value === "string") {
-            if (value.trim() !== "" || key.startsWith("hero")) {
-                await prisma.setting.upsert({
-                    where: { key: key },
-                    update: { value: value },
-                    create: { key, value: value }
-                });
-            }
+            await prisma.setting.upsert({
+                where: { key: key },
+                update: { value: value },
+                create: { key, value: value }
+            });
         }
     }
 
@@ -94,8 +110,12 @@ export async function deleteService(id: string) {
 
 export async function saveService(id: string | undefined, formData: FormData) {
     await requireAdmin();
-    const title = formData.get("title") as string;
-    const description = formData.get("description") as string;
+    const rawTitle = (formData.get("title") as string | null) ?? "";
+    const title = rawTitle.trim();
+    if (!title) {
+        throw new Error("Tiêu đề bài viết / dịch vụ không được để trống");
+    }
+    const description = (formData.get("description") as string | null) ?? "";
     const linkUrl = formData.get("linkUrl") as string;
     const orderStr = formData.get("order") as string;
     const order = orderStr ? parseInt(orderStr, 10) : 0;
@@ -104,9 +124,7 @@ export async function saveService(id: string | undefined, formData: FormData) {
     const imageFile = formData.get("imageFile") as File | null;
 
     if (imageFile && typeof imageFile === "object" && imageFile.size > 0) {
-        if (imageFile.size > 5 * 1024 * 1024) {
-            throw new Error("Kích thước file ảnh Dịch vụ vượt quá 5MB");
-        }
+        validateImageFile(imageFile, "ảnh Dịch vụ");
         const bytes = await imageFile.arrayBuffer();
         const buffer = Buffer.from(bytes);
         const cloudinaryResult = await uploadImageToCloudinary(buffer, "services");
@@ -136,6 +154,8 @@ export async function saveService(id: string | undefined, formData: FormData) {
         }
     });
 
+    translations.vi = { title, description: description || "" };
+
     const translationsString = JSON.stringify(translations);
 
     if (id) {
@@ -155,31 +175,57 @@ export async function saveService(id: string | undefined, formData: FormData) {
 }
 
 export async function saveLanguage(formData: FormData) {
-    await requireAdmin();
-    const code = formData.get("code") as string;
-    const name = formData.get("name") as string;
+    await requireSuperAdmin();
+    const rawCode = (formData.get("code") as string | null)?.trim() ?? "";
+    const name = (formData.get("name") as string | null)?.trim() ?? "";
+
+    if (!/^[a-z]{2}(-[a-z]{2})?$/i.test(rawCode)) {
+        throw new Error("Mã ngôn ngữ không hợp lệ (VD: vi, en, ja, en-US)");
+    }
+    if (!name) {
+        throw new Error("Tên ngôn ngữ không được để trống");
+    }
+
+    const code = rawCode.toLowerCase();
     await prisma.language.upsert({
-        where: { code: code.toLowerCase() },
-        create: { code: code.toLowerCase(), name },
+        where: { code },
+        create: { code, name },
         update: { name }
     });
     revalidatePath("/", "layout");
 }
 
 export async function toggleLanguage(code: string, isActive: boolean) {
-    await requireAdmin();
+    await requireSuperAdmin();
+    const lang = await prisma.language.findUnique({ where: { code } });
+    if (!lang) {
+        throw new Error("Ngôn ngữ không tồn tại");
+    }
+    if (lang.isDefault && isActive === true) {
+        throw new Error("Không thể tắt ngôn ngữ mặc định");
+    }
     await prisma.language.update({ where: { code }, data: { isActive: !isActive } });
     revalidatePath("/", "layout");
 }
 
 export async function deleteLanguage(code: string) {
-    await requireAdmin();
+    await requireSuperAdmin();
+    const lang = await prisma.language.findUnique({ where: { code } });
+    if (!lang) {
+        throw new Error("Ngôn ngữ không tồn tại");
+    }
+    if (lang.isDefault) {
+        throw new Error("Không thể xóa ngôn ngữ mặc định");
+    }
     await prisma.language.delete({ where: { code } });
     revalidatePath("/", "layout");
 }
 
 export async function updateUserRole(userId: string, role: string) {
     const session = await requireSuperAdmin();
+    if (!ALLOWED_ROLES.has(role)) {
+        throw new Error("Quyền không hợp lệ (chỉ chấp nhận USER, EDITOR, ADMIN)");
+    }
     const currentUserId = (session.user as { id?: string }).id;
     if (currentUserId === userId && role !== "ADMIN") {
         throw new Error("Không thể tự hạ quyền của chính bạn");
@@ -210,10 +256,11 @@ export async function createUser(formData: FormData) {
     const email = (formData.get("email") as string)?.trim();
     const name = (formData.get("name") as string)?.trim();
     const password = formData.get("password") as string;
-    const role = formData.get("role") as string;
+    const role = (formData.get("role") as string)?.trim();
 
     if (!email || !password) return { success: false, error: "Thiếu email hoặc mật khẩu" };
     if (password.length < 6) return { success: false, error: "Mật khẩu phải từ 6 ký tự trở lên" };
+    if (!ALLOWED_ROLES.has(role)) return { success: false, error: "Quyền không hợp lệ (chỉ chấp nhận USER, EDITOR, ADMIN)" };
 
     try {
         const existing = await prisma.user.findUnique({ where: { email } });
@@ -227,14 +274,17 @@ export async function createUser(formData: FormData) {
         revalidatePath("/admin/users");
         return { success: true };
     } catch (e) {
-        const errorMsg = e instanceof Error ? e.message : "Lỗi tạo tài khoản";
-        return { success: false, error: errorMsg };
+        console.error("❌ createUser error:", e);
+        return { success: false, error: "Lỗi tạo tài khoản. Vui lòng thử lại." };
     }
 }
 
 export async function saveCategory(id: string | undefined, formData: FormData) {
     await requireAdmin();
-    const slug = (formData.get("slug") as string)?.trim();
+    const slug = (formData.get("slug") as string | null)?.trim() ?? "";
+    if (!slug) {
+        throw new Error("Đường dẫn (Slug) không được để trống");
+    }
     const orderStr = formData.get("order") as string;
     const order = orderStr ? parseInt(orderStr, 10) : 0;
     const isActiveStr = formData.get("isActive") as string;
@@ -243,6 +293,25 @@ export async function saveCategory(id: string | undefined, formData: FormData) {
     const isMenu = isMenuStr === "true";
     const parentIdRaw = formData.get("parentId") as string;
     const parentId = parentIdRaw && parentIdRaw.trim() !== "" ? parentIdRaw.trim() : null;
+
+    if (id && id !== "new" && parentId) {
+        if (parentId === id) {
+            throw new Error("Danh mục không thể chọn chính nó làm danh mục cha");
+        }
+        const allCategories = await prisma.category.findMany({
+            select: { id: true, parentId: true },
+        });
+        const parentMap = new Map(allCategories.map((c) => [c.id, c.parentId]));
+        const visited = new Set<string>();
+        let current: string | null | undefined = parentId;
+        while (current && !visited.has(current)) {
+            if (current === id) {
+                throw new Error("Không thể chọn danh mục con làm danh mục cha");
+            }
+            visited.add(current);
+            current = parentMap.get(current);
+        }
+    }
 
     const translations: Record<string, { title: string }> = {};
     const entries = Array.from(formData.entries());
@@ -272,6 +341,13 @@ export async function saveCategory(id: string | undefined, formData: FormData) {
 
 export async function deleteCategory(id: string) {
     await requireAdmin();
+    const [childCount, serviceCount] = await Promise.all([
+        prisma.category.count({ where: { parentId: id } }),
+        prisma.service.count({ where: { categoryId: id } }),
+    ]);
+    if (childCount > 0 || serviceCount > 0) {
+        throw new Error("Không thể xóa danh mục đang chứa danh mục con hoặc bài viết/dịch vụ.");
+    }
     await prisma.category.delete({ where: { id } });
     revalidatePath("/", "layout");
     revalidatePath("/admin/categories");
@@ -297,9 +373,7 @@ export async function saveSlide(id: string | undefined, formData: FormData) {
     const imageFile = formData.get("imageFile") as File | null;
 
     if (imageFile && typeof imageFile === "object" && imageFile.size > 0) {
-        if (imageFile.size > 5 * 1024 * 1024) {
-            throw new Error("Kích thước file ảnh Slide vượt quá 5MB");
-        }
+        validateImageFile(imageFile, "ảnh Slide");
 
         const bytes = await imageFile.arrayBuffer();
         const buffer = Buffer.from(bytes);
@@ -381,9 +455,7 @@ export async function uploadEditorImage(formData: FormData) {
     const imageFile = formData.get("file") as File | null;
 
     if (imageFile && typeof imageFile === "object" && imageFile.size > 0) {
-        if (imageFile.size > 5 * 1024 * 1024) {
-            throw new Error("Kích thước file ảnh vượt quá 5MB");
-        }
+        validateImageFile(imageFile, "ảnh");
 
         const bytes = await imageFile.arrayBuffer();
         const buffer = Buffer.from(bytes);

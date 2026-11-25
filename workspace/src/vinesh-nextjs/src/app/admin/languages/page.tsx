@@ -1,8 +1,18 @@
 import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth/next";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+import { redirect } from "next/navigation";
 import { saveLanguage, toggleLanguage, deleteLanguage } from "../actions";
 import DeleteButton from "../services/DeleteButton";
 
 export default async function LanguagesPage() {
+    const session = await getServerSession(authOptions);
+    const role = (session?.user as { role?: string } | undefined)?.role;
+
+    if (role !== "ADMIN") {
+        redirect("/admin");
+    }
+
     const languages = await prisma.language.findMany({ orderBy: { code: "asc" } }).catch(() => []);
 
     return (

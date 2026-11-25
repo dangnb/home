@@ -1,6 +1,13 @@
 export const revalidate = 60;
 import { Metadata } from 'next';
-import prisma from "@/lib/prisma";
+import {
+    getActiveLanguages,
+    getActiveSlides,
+    getAllServices,
+    getSettingsMap,
+    sanitizeServiceImageUrl,
+} from "@/lib/queries";
+import { getSiteUrl } from "@/lib/utils";
 import Hero from "@/components/Hero";
 import TrustStats from "@/components/TrustStats";
 import Services from "@/components/Services";
@@ -10,7 +17,7 @@ import Partners from "@/components/Partners";
 import Testimonials from "@/components/Testimonials";
 
 export async function generateStaticParams() {
-    const activeLangs = await prisma.language.findMany({ where: { isActive: true }, select: { code: true } }).catch(() => []);
+    const activeLangs = await getActiveLanguages();
 
     // Always include vi and en as fallbacks in case DB is empty
     const langs = activeLangs.length > 0 ? activeLangs.map(l => ({ lang: l.code })) : [{ lang: 'vi' }, { lang: 'en' }];
@@ -19,15 +26,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
     const { lang } = await params;
-    const settings = await prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => []);
-
-    // Transform setting array to flat object
-    const siteSettings = settings.reduce((acc, curr) => ({ ...acc, [curr.key]: curr.value }), {} as Record<string, string>);
+    const siteSettings = await getSettingsMap();
 
     const isVi = lang === "vi";
     const title = isVi
-        ? (siteSettings.heroTitle || "Giải Pháp Chăm Sóc & Vận Hành Doanh Nghiệp | WebCare")
-        : (siteSettings[`heroTitle_${lang}`] || "Enterprise Care & Operation Solutions | WebCare");
+        ? (siteSettings.heroTitle || "Giải Pháp Chăm Sóc & Vận Hành Doanh Nghiệp")
+        : (siteSettings[`heroTitle_${lang}`] || "Enterprise Care & Operation Solutions");
     const description = isVi
         ? (siteSettings.heroDesc || "Các giải pháp tư vấn toàn diện, dịch vụ kỹ thuật và hỗ trợ chuyên nghiệp cho doanh nghiệp.")
         : (siteSettings[`heroDesc_${lang}`] || "Comprehensive consulting solutions, technical services, and professional support for enterprises.");
@@ -42,37 +46,25 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
     const { lang } = await params;
 
-    const [rawServices, settingsArray, dbSlides] = await Promise.all([
-        prisma.service.findMany({ include: { category: true }, orderBy: { order: 'asc' } }).catch(() => []),
-        prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => []),
-        prisma.slide.findMany({ where: { isActive: true }, orderBy: { order: 'asc' } }).catch(() => [])
+    const [rawServices, settings, dbSlides] = await Promise.all([
+        getAllServices(),
+        getSettingsMap(),
+        getActiveSlides(),
     ]);
 
-    // Sanitize any broken image URLs and auto-repair legacy DB records
+    // Sanitize any broken image URLs
     const services = rawServices.map(svc => ({
         ...svc,
-        imageUrl: svc.imageUrl?.includes("photo-1504917599217")
-            ? "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop"
-            : svc.imageUrl
+        imageUrl: sanitizeServiceImageUrl(svc.imageUrl),
     }));
 
-    if (rawServices.some(s => s.imageUrl?.includes("photo-1504917599217"))) {
-        prisma.service.updateMany({
-            where: { imageUrl: { contains: "photo-1504917599217" } },
-            data: { imageUrl: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop" }
-        }).catch(() => {});
-    }
-
-    const settings = settingsArray.reduce((acc: Record<string, string>, current: { key: string; value: string }) => {
-        acc[current.key] = current.value;
-        return acc;
-    }, {});
+    const siteUrl = getSiteUrl();
 
     const jsonLd = {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": settings.siteName || "WebCare",
-        "image": "https://home-theta-blue.vercel.app/assets/hero.png",
+        "image": `${siteUrl}/assets/hero.png`,
         "telephone": settings.phone || "0984 929 693",
         "email": settings.email || "info@webcare.vn",
         "address": {
@@ -81,14 +73,14 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             "addressLocality": "Bình Dương",
             "addressCountry": "VN"
         },
-        "url": "https://home-theta-blue.vercel.app"
+        "url": siteUrl
     };
 
     return (
         <main>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
             <Hero settings={settings} slides={dbSlides} lang={lang} />
             <TrustStats lang={lang} />

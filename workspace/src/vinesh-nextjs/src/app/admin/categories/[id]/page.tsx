@@ -1,7 +1,13 @@
 import prisma from "@/lib/prisma";
+import { Language } from "@prisma/client";
 import CategoryForm from "../CategoryForm";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
+const FALLBACK_LANGUAGES: Language[] = [
+    { code: "vi", name: "Tiếng Việt", isDefault: true, isActive: true, createdAt: new Date(0) },
+    { code: "en", name: "English", isDefault: false, isActive: true, createdAt: new Date(0) },
+];
 
 export default async function EditCategoryPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -11,9 +17,22 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
         redirect("/admin/categories");
     }
 
-    const languages = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
+    const dbLanguages = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
+    const languages = dbLanguages.length > 0 ? dbLanguages : FALLBACK_LANGUAGES;
 
-    const allCategories = await prisma.category.findMany({ where: { id: { not: category.id } }, orderBy: { order: 'asc' } }).catch(() => []);
+    const rawCategories = await prisma.category.findMany({ orderBy: { order: 'asc' } }).catch(() => []);
+    const excludedIds = new Set<string>([category.id]);
+    let added = true;
+    while (added) {
+        added = false;
+        for (const cat of rawCategories) {
+            if (cat.parentId && excludedIds.has(cat.parentId) && !excludedIds.has(cat.id)) {
+                excludedIds.add(cat.id);
+                added = true;
+            }
+        }
+    }
+    const allCategories = rawCategories.filter(cat => !excludedIds.has(cat.id));
 
     return (
         <div className="admin-container-large">

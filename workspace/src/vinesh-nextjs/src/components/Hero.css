@@ -1,11 +1,11 @@
 /* ==========================================================================
-   WEBCARE HERO SLIDER - NATURAL, CINEMATIC & AIRY
+   WEBCARE HERO SLIDER - INDUSTRIAL PRECISION, SPATIAL GLASS & 3D WEBGL
    ========================================================================== */
 
 .hero-slider-section {
   position: relative;
   height: 100vh;
-  min-height: 660px;
+  min-height: 680px;
   width: 100%;
   overflow: hidden;
   background-color: #090e17;
@@ -22,6 +22,7 @@
   justify-content: center;
   color: #ffffff;
   text-align: center;
+  z-index: 1;
 }
 
 .hero-slide.active {
@@ -43,34 +44,135 @@
   transform: scale(1);
 }
 
-/* Natural, high-legibility ambient gradient overlay with subtle radial glow */
+/* High-legibility ambient gradient overlay with subtle emerald glow & precision grid */
 .hero-slider-overlay {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
+    radial-gradient(circle at 22% 45%, rgba(9, 14, 23, 0.62) 0%, transparent 58%),
+    radial-gradient(circle at 72% 45%, rgba(16, 185, 129, 0.16) 0%, transparent 55%),
     linear-gradient(
       180deg,
-      rgba(9, 14, 23, 0.78) 0%,
-      rgba(9, 14, 23, 0.45) 50%,
-      rgba(9, 14, 23, 0.88) 100%
+      rgba(9, 14, 23, 0.82) 0%,
+      rgba(9, 14, 23, 0.48) 48%,
+      rgba(9, 14, 23, 0.92) 100%
     );
   z-index: -1;
 }
 
-/* Animated Content Container */
+.hero-slider-overlay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 20%, transparent 90%);
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 20%, transparent 90%);
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   THREE.JS WEBGL 3D AMBIENT LAYER
+   ========================================================================== */
+.hero-3d-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.hero-3d-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.84;
+  transition: opacity 0.6s ease;
+}
+
+.hero-3d-canvas-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+@media (max-width: 1023px) {
+  .hero-3d-canvas-wrap {
+    opacity: 0.52;
+  }
+}
+
+/* ==========================================================================
+   ANIMATED CONTENT CONTAINER & SPATIAL GRID LAYOUT
+   ========================================================================== */
 .hero-slider-content {
   max-width: 900px;
+  width: 100%;
+  position: relative;
   z-index: 10;
-  padding: 85px 24px 0;
+  padding: 85px 24px 36px;
   opacity: 0;
   transform: translateY(32px);
-  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s,
+              transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.15s;
 }
 
 .hero-slide.active .hero-slider-content {
   opacity: 1;
   transform: translateY(0);
+}
+
+.hero-slider-content.hero-grid-content,
+.hero-slider-content:has(.hero-grid-content) {
+  max-width: 1240px;
+}
+
+.hero-grid-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.hero-grid-content::before {
+  content: '';
+  position: absolute;
+  top: -28px;
+  left: -32px;
+  right: auto;
+  width: min(740px, 100%);
+  bottom: -24px;
+  border-radius: 32px;
+  background: radial-gradient(
+    ellipse at 32% 48%,
+    rgba(9, 14, 23, 0.52) 0%,
+    rgba(9, 14, 23, 0.18) 58%,
+    transparent 82%
+  );
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hero-grid-content .hero-slider-title {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 700px;
+}
+
+.hero-grid-content .hero-slider-desc {
+  margin-left: 0;
+  margin-right: 0;
+  max-width: 610px;
+}
+
+.hero-grid-content .hero-slider-buttons {
+  justify-content: flex-start;
 }
 
 /* Friendly Pill Badge */
@@ -79,17 +181,17 @@
   align-items: center;
   gap: 8px;
   background: rgba(16, 185, 129, 0.16);
-  border: 1px solid rgba(16, 185, 129, 0.4);
+  border: 1px solid rgba(52, 211, 153, 0.38);
   color: #34d399;
-  padding: 8px 22px;
+  padding: 8px 20px;
   border-radius: 9999px;
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.4px;
-  margin-bottom: 24px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  margin-bottom: 22px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .hero-slider-badge i {
@@ -97,41 +199,85 @@
   font-size: 15px;
 }
 
-/* Headline with High-End Modern Gradient */
+/* Headline with Display Typography & High-End Luminous Gradient */
 .hero-slider-title {
-  font-size: clamp(2.3rem, 4.8vw, 3.8rem);
+  font-family: var(--font-display, var(--font-primary, 'Inter', sans-serif));
+  font-size: clamp(2.3rem, 4.6vw, 3.85rem);
   font-weight: 800;
-  line-height: 1.22;
+  line-height: 1.18;
   letter-spacing: -0.03em;
   margin: 0 auto 22px;
   max-width: 880px;
   text-wrap: balance;
-  background: linear-gradient(180deg, #ffffff 45%, #f1f5f9 75%, #a7f3d0 100%);
+  background: linear-gradient(180deg, #ffffff 42%, #f1f5f9 74%, #a7f3d0 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.55));
 }
 
 /* Description */
 .hero-slider-desc {
-  font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+  font-size: clamp(1.04rem, 1.7vw, 1.22rem);
   max-width: 700px;
-  margin: 0 auto 38px;
+  margin: 0 auto 36px;
   line-height: 1.75;
   color: #e2e8f0;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
 }
 
-/* Buttons */
+/* Buttons with Shimmer Sweep CTA */
 .hero-slider-buttons {
   display: flex;
-  gap: 18px;
+  gap: 16px;
   justify-content: center;
   align-items: center;
   flex-wrap: wrap;
 }
 
-/* Floating Navigation Controls */
+.hero-slider-buttons .btn-primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 8px 26px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.hero-slider-buttons .btn-primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 75%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.36) 50%,
+    transparent 85%
+  );
+  transform: skewX(-18deg);
+  pointer-events: none;
+  animation: heroBtnShimmer 4.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes heroBtnShimmer {
+  0%, 62% {
+    left: -130%;
+  }
+  100% {
+    left: 165%;
+  }
+}
+
+.hero-slider-buttons .btn-outline {
+  background: rgba(15, 23, 42, 0.42);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ==========================================================================
+   FLOATING NAVIGATION CONTROLS, DOTS & SCROLL CUE
+   ========================================================================== */
 .slider-controls {
   position: absolute;
   top: 50%;
@@ -140,41 +286,41 @@
   transform: translateY(-50%);
   display: flex;
   justify-content: space-between;
-  padding: 0 32px;
+  padding: 0 28px;
   z-index: 20;
   pointer-events: none;
 }
 
 .slider-arrow {
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(9, 14, 23, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  font-size: 24px;
+  font-size: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: auto;
 }
 
 .slider-arrow:hover {
-  background: rgba(255, 255, 255, 0.25);
-  transform: scale(1.1);
-  border-color: #10b981;
-  color: #10b981;
-  box-shadow: 0 6px 18px rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.2);
+  transform: scale(1.08);
+  border-color: #34d399;
+  color: #34d399;
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
 }
 
 /* Indicator Dots */
 .slider-dots {
   position: absolute;
-  bottom: 45px;
+  bottom: 78px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -193,46 +339,203 @@
 }
 
 .slider-dot:hover {
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .slider-dot.active {
   background: #10b981;
   width: 32px;
   border-radius: 9999px;
-  box-shadow: 0 0 16px rgba(16, 185, 129, 0.7);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.75);
+}
+
+/* Sleek Scroll Cue at Bottom of Hero */
+.hero-scroll-cue {
+  position: absolute;
+  bottom: 72px;
+  right: 36px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px;
+  border-radius: 9999px;
+  background: rgba(9, 14, 23, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: rgba(226, 232, 240, 0.86);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition: border-color 0.25s ease, color 0.25s ease, background-color 0.25s ease;
+}
+
+.hero-scroll-cue:hover {
+  border-color: rgba(52, 211, 153, 0.48);
+  color: #ffffff;
+  background: rgba(16, 185, 129, 0.16);
+}
+
+.hero-scroll-cue i {
+  font-size: 14px;
+  color: #34d399;
+  animation: heroScrollBounce 2s ease-in-out infinite;
+}
+
+.hero-scroll-mouse {
+  width: 18px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 1.5px solid rgba(52, 211, 153, 0.75);
+  display: inline-flex;
+  justify-content: center;
+  padding-top: 5px;
+  flex-shrink: 0;
+}
+
+.hero-scroll-wheel {
+  width: 3px;
+  height: 6px;
+  border-radius: 99px;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+  animation: heroScrollWheel 1.8s ease-in-out infinite;
+}
+
+@keyframes heroScrollBounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes heroScrollWheel {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  70% {
+    opacity: 0.2;
+    transform: translateY(9px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (TABLET & MOBILE 360px+)
+   ========================================================================== */
+@media (max-width: 1023px) {
+  .hero-grid-content {
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-grid-content::before {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .hero-grid-content .hero-slider-title,
+  .hero-grid-content .hero-slider-desc {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .hero-grid-content .hero-slider-buttons {
+    justify-content: center;
+  }
+
+  .hero-scroll-cue {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
   .hero-slider-section {
-    min-height: 580px;
+    height: 100svh;
+    min-height: 660px;
+  }
+
+  .hero-3d-canvas-wrap {
+    opacity: 0.42;
+    -webkit-mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.45) 0%, #000 85%);
+    mask-image: radial-gradient(circle at 50% 44%, rgba(0, 0, 0, 0.45) 0%, #000 85%);
   }
 
   .hero-slider-content {
-    padding: 110px 16px 0;
+    padding: 108px 18px 80px;
+  }
+
+  .hero-slider-badge {
+    font-size: 12.5px;
+    padding: 7px 16px;
+    margin-bottom: 18px;
   }
 
   .hero-slider-title {
-    font-size: 2.25rem;
+    font-size: clamp(1.95rem, 7.6vw, 2.4rem);
     margin-bottom: 16px;
   }
 
   .hero-slider-desc {
-    font-size: 1rem;
-    margin-bottom: 28px;
+    font-size: 0.98rem;
+    line-height: 1.68;
+    margin-bottom: 26px;
   }
 
   .slider-controls {
     display: none;
   }
 
+  .slider-dots {
+    bottom: 46px;
+  }
+
   .hero-slider-buttons {
     flex-direction: column;
     gap: 12px;
     width: 100%;
+    justify-content: center;
   }
 
   .hero-slider-buttons a {
     width: 100%;
+    max-width: 340px;
+  }
+}
+
+/* ==========================================================================
+   PREFERS REDUCED MOTION
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide,
+  .hero-bg-div,
+  .hero-slider-content,
+  .slider-arrow,
+  .slider-dot {
+    transition: none !important;
+  }
+
+  .hero-bg-div,
+  .hero-slide.active .hero-bg-div {
+    transform: none !important;
+  }
+
+  .hero-slider-buttons .btn-primary::after,
+  .hero-scroll-cue i,
+  .hero-scroll-wheel {
+    animation: none !important;
+  }
+
+  .hero-slider-buttons .btn-primary::after {
+    display: none;
   }
 }

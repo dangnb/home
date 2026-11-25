@@ -1,11 +1,27 @@
 export const revalidate = 60;
 
 import prisma from "@/lib/prisma";
+import {
+  getActiveLanguages,
+  getServiceById,
+  getSettingsMap,
+  sanitizeServiceImageUrl,
+} from "@/lib/queries";
+import { stripHtml, sanitizeHtml } from "@/lib/utils";
+import ReadingProgressBar from "@/components/ui/ReadingProgressBar";
 import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import "./ServiceDetail.css";
+
+interface RelatedServiceItem {
+  id: string;
+  title: string;
+  translations?: string | null;
+  imageUrl?: string | null;
+  linkUrl?: string | null;
+}
 
 // Fallback demo services matching default seed
 const defaultServices = [
@@ -32,7 +48,7 @@ const defaultServices = [
     id: "demo-2",
     title: "Kiểm định Bình chịu áp lực & Bồn chứa khí",
     description: "Thử thủy lực, siêu âm kiểm tra khuyết tật đường hàn và xác định áp suất làm việc tối đa an toàn theo quy chuẩn kỹ thuật quốc gia. Đảm bảo an toàn tuyệt đối cho người lao động và hệ thống đường ống công nghiệp.",
-    imageUrl: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop",
+    imageUrl: "/assets/service2.png",
     categoryTitleVi: "Kiểm định an toàn",
     categoryTitleEn: "Safety Inspection",
     categorySlug: "kiem-dinh-an-toan",
@@ -88,8 +104,10 @@ const defaultServices = [
 ];
 
 export async function generateStaticParams() {
-  const activeLangs = await prisma.language.findMany({ where: { isActive: true }, select: { code: true } }).catch(() => []);
-  const dbServices = await prisma.service.findMany({ select: { id: true } }).catch(() => []);
+  const [activeLangs, dbServices] = await Promise.all([
+    getActiveLanguages(),
+    prisma.service.findMany({ select: { id: true } }).catch(() => []),
+  ]);
 
   const langs = activeLangs.length > 0 ? activeLangs.map(l => l.code) : ['vi', 'en'];
   const serviceIds = Array.from(new Set([
@@ -110,34 +128,32 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, id } = await params;
   const isVi = lang === "vi";
 
-  let service = await prisma.service.findUnique({
-    where: { id },
-    include: { category: true }
-  }).catch(() => null);
+  const service = await getServiceById(id);
 
   let title = "Chi tiết Dịch vụ";
   let description = "Dịch vụ kỹ thuật chuyên nghiệp, kiểm định an toàn và quan trắc môi trường toàn diện của WebCare.";
 
   if (service) {
     title = service.title;
-    description = service.description?.replace(/<[^>]+>/g, '').slice(0, 160) || description;
+    description = stripHtml(service.description).slice(0, 160) || description;
     if (!isVi && service.translations) {
       try {
         const t = JSON.parse(service.translations);
         if (t[lang]?.title) title = t[lang].title;
-        if (t[lang]?.description) description = t[lang].description.replace(/<[^>]+>/g, '').slice(0, 160);
+        if (t[lang]?.description) description = stripHtml(t[lang].description).slice(0, 160) || description;
       } catch (_e) { }
     }
   } else {
     const demo = defaultServices.find(s => s.id === id);
-    if (demo) {
-      title = isVi ? demo.title : (JSON.parse(demo.translations).en?.title || demo.title);
-      description = isVi ? demo.description : (JSON.parse(demo.translations).en?.description || demo.description);
+    if (!demo) {
+      notFound();
     }
+    title = isVi ? demo.title : (JSON.parse(demo.translations).en?.title || demo.title);
+    description = isVi ? demo.description : (JSON.parse(demo.translations).en?.description || demo.description);
   }
 
   return {
-    title: `${title} | WebCare`,
+    title,
     description,
     openGraph: {
       title: `${title} - WebCare`,
@@ -152,12 +168,9 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   const isVi = lang === "vi";
   const fallback = (viText: string, enText: string) => isVi ? viText : enText;
 
-  // Defensive queries
-  const [dbService, dbRelated, dbCategories, settingsArray] = await Promise.all([
-    prisma.service.findUnique({
-      where: { id },
-      include: { category: true }
-    }).catch(() => null),
+  // Defensive queries (deduplicated via React.cache)
+  const [dbService, dbRelated, dbCategories, settings] = await Promise.all([
+    getServiceById(id),
 
     prisma.service.findMany({
       where: { id: { not: id } },
@@ -172,13 +185,8 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       orderBy: { order: 'asc' }
     }).catch(() => []),
 
-    prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => [])
+    getSettingsMap(),
   ]);
-
-  const settings = settingsArray.reduce((acc: Record<string, string>, current: { key: string; value: string }) => {
-    acc[current.key] = current.value;
-    return acc;
-  }, {});
 
   const phone = settings.phone || "0984 929 693";
   const cleanPhone = phone.replace(/\s+/g, '');
@@ -220,12 +228,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
       }
     }
 
-    let safeImg = (dbService.imageUrl && dbService.imageUrl.trim() !== "")
-      ? dbService.imageUrl
-      : "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=800&auto=format&fit=crop";
-    if (safeImg.includes("photo-1504917599217")) {
-      safeImg = "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop";
-    }
+    const safeImg = sanitizeServiceImageUrl(dbService.imageUrl);
 
     serviceData = {
       id: dbService.id,
@@ -238,7 +241,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
     };
   } else {
     // Try matching demo service
-    const demo = defaultServices.find(s => s.id === id) || defaultServices[0];
+    const demo = defaultServices.find(s => s.id === id);
     if (demo) {
       let title = demo.title;
       let description = demo.description;
@@ -252,7 +255,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
         id: demo.id,
         title,
         description,
-        imageUrl: demo.imageUrl,
+        imageUrl: sanitizeServiceImageUrl(demo.imageUrl),
         categoryTitle: isVi ? demo.categoryTitleVi : demo.categoryTitleEn,
         categorySlug: demo.categorySlug,
         createdAt: new Date()
@@ -279,6 +282,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
 
   return (
     <main className="service-detail-wrapper">
+      <ReadingProgressBar />
       {/* HERO & BREADCRUMB SECTION */}
       <section className="service-detail-hero">
         <div className="container">
@@ -338,7 +342,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
               {/* ARTICLE TEXT BODY */}
               <div className="service-article-body">
                 {isHtmlContent ? (
-                  <div dangerouslySetInnerHTML={{ __html: serviceData.description }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(serviceData.description) }} />
                 ) : (
                   <>
                     <p style={{ fontSize: "1.1rem", fontWeight: 500, color: "#1e293b", lineHeight: "1.8" }}>
@@ -481,7 +485,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
                   <i className="ph-fill ph-sparkle"></i> {fallback("Dịch Vụ Liên Quan", "Related Services")}
                 </h3>
                 <div className="service-related-list">
-                  {relatedList.map((rel: any) => {
+                  {relatedList.map((rel: RelatedServiceItem) => {
                     let relTitle = rel.title;
                     if (!isVi && rel.translations) {
                       try {
@@ -489,9 +493,7 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
                         if (t[lang]?.title) relTitle = t[lang].title;
                       } catch (_e) { }
                     }
-                    const relImg = (rel.imageUrl && !rel.imageUrl.includes("photo-1504917599217"))
-                      ? rel.imageUrl
-                      : "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop";
+                    const relImg = sanitizeServiceImageUrl(rel.imageUrl);
 
                     const relUrl = (rel.linkUrl && rel.linkUrl !== "#" && rel.linkUrl.trim() !== "")
                       ? rel.linkUrl

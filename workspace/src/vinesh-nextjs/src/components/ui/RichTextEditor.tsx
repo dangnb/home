@@ -5,8 +5,26 @@ import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
 import { uploadEditorImage } from "@/app/admin/actions";
 
+interface QuillEditorInstance {
+    getSelection: (focus?: boolean) => { index: number } | null;
+    insertEmbed: (index: number, format: string, value: string) => void;
+}
+
+interface QuillWrapperRef {
+    getEditor: () => QuillEditorInstance;
+}
+
+interface DynamicQuillProps {
+    theme?: string;
+    value?: string;
+    onChange?: (value: string) => void;
+    placeholder?: string;
+    modules?: Record<string, unknown>;
+    style?: React.CSSProperties;
+}
+
 // Dynamic import to prevent SSR issues with Quill, while forwarding the ref
-const ReactQuill = dynamic(
+const ReactQuill = dynamic<DynamicQuillProps & React.RefAttributes<QuillWrapperRef>>(
     async () => {
         const { default: RQ, Quill } = await import("react-quill-new");
         const { default: BlotFormatter } = await import("quill-blot-formatter");
@@ -41,8 +59,9 @@ const ReactQuill = dynamic(
         Quill.register("modules/blotFormatter", BlotFormatter);
         Quill.register("modules/imageDropAndPaste", ImageDropAndPaste);
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const ForwardedQuill = React.forwardRef((props, ref) => <RQ ref={ref as any} {...(props as any)} />);
+        const ForwardedQuill = React.forwardRef<QuillWrapperRef, DynamicQuillProps>((props, ref) => (
+            <RQ ref={ref as unknown as React.Ref<InstanceType<typeof RQ>>} {...props} />
+        ));
         ForwardedQuill.displayName = "ForwardedQuill";
         return ForwardedQuill;
     },
@@ -57,13 +76,8 @@ interface RichTextEditorProps {
     name?: string;
 }
 
-interface QuillEditorInstance {
-    getSelection: (focus?: boolean) => { index: number } | null;
-    insertEmbed: (index: number, format: string, value: string) => void;
-}
-
 export default function RichTextEditor({ value, onChange, placeholder, label, name }: RichTextEditorProps) {
-    const quillRef = useRef<{ getEditor: () => QuillEditorInstance } | null>(null);
+    const quillRef = useRef<QuillWrapperRef | null>(null);
 
     const imageHandler = useCallback(() => {
         const input = document.createElement("input");

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Service, Category } from "@prisma/client";
+import { stripHtml } from "@/lib/utils";
+import TiltCard3D from "@/components/ui/TiltCard3D";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
 
 export type ServiceWithCategory = Service & {
   category?: Category | null;
@@ -63,7 +66,7 @@ export default function Services({ services, settings, lang }: ServicesProps) {
       id: "demo-2",
       title: "Kiểm định Bình chịu áp lực & Bồn chứa khí",
       description: "Thử thủy lực, siêu âm kiểm tra khuyết tật đường hàn và xác định áp suất làm việc tối đa an toàn.",
-      imageUrl: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop",
+      imageUrl: "/assets/service2.png",
       linkUrl: "#",
       order: 2,
       categoryId: "cat-inspection",
@@ -172,14 +175,16 @@ export default function Services({ services, settings, lang }: ServicesProps) {
     <>
       <section id="services" className="services section-padding">
         <div className="container">
-          <div className="section-header text-center" data-aos="fade-up">
-            <span className="section-badge">
-              <i className="ph-fill ph-shield-check"></i> {fallback("Lĩnh Vực Hoạt Động", "Core Capabilities")}
-            </span>
-            <h2 className="section-title">{sectionTitle}</h2>
-            <div className="divider"></div>
-            <p className="section-subtitle">{sectionSubtitle}</p>
-          </div>
+          <RevealOnScroll variant="fade-up">
+            <div className="section-header text-center">
+              <span className="section-badge">
+                <i className="ph-fill ph-shield-check"></i> {fallback("Lĩnh Vực Hoạt Động", "Core Capabilities")}
+              </span>
+              <h2 className="section-title">{sectionTitle}</h2>
+              <div className="divider"></div>
+              <p className="section-subtitle">{sectionSubtitle}</p>
+            </div>
+          </RevealOnScroll>
 
           {Object.entries(
             activeServices.reduce((acc, service) => {
@@ -208,7 +213,7 @@ export default function Services({ services, settings, lang }: ServicesProps) {
                 </span>
               </div>
               <div className="services-grid">
-                {group.items.map((service) => {
+                {group.items.map((service, idx) => {
                   let displayTitle = service.title;
                   let displayDesc = service.description || "";
                   if (lang !== "vi" && service.translations) {
@@ -218,13 +223,17 @@ export default function Services({ services, settings, lang }: ServicesProps) {
                       if (t[lang]?.description) displayDesc = t[lang].description;
                     } catch (_e) { }
                   }
+                  const plainDesc = stripHtml(displayDesc);
 
                   let safeImageUrl = (service.imageUrl && service.imageUrl.trim() !== "")
                     ? service.imageUrl
                     : "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=800&auto=format&fit=crop";
 
-                  if (safeImageUrl.includes("photo-1504917599217")) {
-                    safeImageUrl = "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop";
+                  if (
+                    safeImageUrl.includes("photo-1504917599217") ||
+                    safeImageUrl.includes("photo-1581092335397-9583fe92d232")
+                  ) {
+                    safeImageUrl = "/assets/service2.png";
                   }
 
                   const detailUrl = (service.linkUrl && service.linkUrl !== "#" && service.linkUrl.trim() !== "")
@@ -232,45 +241,47 @@ export default function Services({ services, settings, lang }: ServicesProps) {
                     : `/${lang}/services/${service.id}`;
 
                   return (
-                    <div className="service-card" key={service.id} data-aos="fade-up">
-                      <Link href={detailUrl} className="service-image" style={{ display: "block" }}>
-                        <span className="service-card-tag">{group.title}</span>
-                        <Image
-                          src={safeImageUrl}
-                          alt={displayTitle}
-                          fill
-                          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                          style={{ objectFit: "cover" }}
-                        />
-                        <div className="service-overlay"></div>
-                      </Link>
-                      <div className="service-content">
-                        <div>
-                          <h4 className="service-title">
-                            <Link href={detailUrl}>{displayTitle}</Link>
-                          </h4>
-                          {displayDesc && (
-                            <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", lineHeight: "1.6", margin: "0 0 10px 0" }}>
-                              {displayDesc.length > 95 ? `${displayDesc.slice(0, 95)}...` : displayDesc}
-                            </p>
-                          )}
-                          <div className="service-meta-pills">
-                            <span className="service-pill">
-                              <i className="ph-fill ph-seal-check"></i> {fallback("Chuẩn QCVN", "Certified")}
-                            </span>
-                            <span className="service-pill">
-                              <i className="ph-fill ph-shield-check"></i> {fallback("Chính xác & Khách quan", "Objective & Precise")}
-                            </span>
-                          </div>
-                        </div>
-                        <Link href={detailUrl} className="service-link">
-                          <span>{fallback("Xem chi tiết", "Learn More")}</span>
-                          <span className="service-link-circle">
-                            <i className="ph-bold ph-arrow-right"></i>
-                          </span>
+                    <RevealOnScroll key={service.id} variant="fade-up" delay={(idx % 3) * 90}>
+                      <TiltCard3D className="service-card" maxTilt={6} style={{ height: "100%" }}>
+                        <Link href={detailUrl} className="service-image" style={{ display: "block" }}>
+                          <span className="service-card-tag">{group.title}</span>
+                          <Image
+                            src={safeImageUrl}
+                            alt={displayTitle}
+                            fill
+                            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                            style={{ objectFit: "cover" }}
+                          />
+                          <div className="service-overlay"></div>
                         </Link>
-                      </div>
-                    </div>
+                        <div className="service-content">
+                          <div>
+                            <h4 className="service-title">
+                              <Link href={detailUrl}>{displayTitle}</Link>
+                            </h4>
+                            {plainDesc && (
+                              <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", lineHeight: "1.6", margin: "0 0 10px 0" }}>
+                                {plainDesc.length > 95 ? `${plainDesc.slice(0, 95)}...` : plainDesc}
+                              </p>
+                            )}
+                            <div className="service-meta-pills">
+                              <span className="service-pill">
+                                <i className="ph-fill ph-seal-check"></i> {fallback("Chuẩn QCVN", "Certified")}
+                              </span>
+                              <span className="service-pill">
+                                <i className="ph-fill ph-shield-check"></i> {fallback("Chính xác & Khách quan", "Objective & Precise")}
+                              </span>
+                            </div>
+                          </div>
+                          <Link href={detailUrl} className="service-link">
+                            <span>{fallback("Xem chi tiết", "Learn More")}</span>
+                            <span className="service-link-circle">
+                              <i className="ph-bold ph-arrow-right"></i>
+                            </span>
+                          </Link>
+                        </div>
+                      </TiltCard3D>
+                    </RevealOnScroll>
                   );
                 })}
               </div>
@@ -282,17 +293,19 @@ export default function Services({ services, settings, lang }: ServicesProps) {
 
       {/* Call to action */}
       <section className="cta-section">
-        <div className="container cta-inner" data-aos="zoom-in">
-          <div className="cta-text">
-            <h2>{ctaTitle}</h2>
-            <p>{ctaDesc}</p>
+        <RevealOnScroll variant="zoom-in">
+          <div className="container cta-inner">
+            <div className="cta-text">
+              <h2>{ctaTitle}</h2>
+              <p>{ctaDesc}</p>
+            </div>
+            <div className="cta-action">
+              <a href={`tel:${phone.replace(/\s+/g, '')}`} className="btn btn-light btn-large">
+                <i className="ph ph-phone"></i> {ctaCall}: {phone}
+              </a>
+            </div>
           </div>
-          <div className="cta-action">
-            <a href={`tel:${phone.replace(/\s+/g, '')}`} className="btn btn-light btn-large">
-              <i className="ph ph-phone"></i> {ctaCall}: {phone}
-            </a>
-          </div>
-        </div>
+        </RevealOnScroll>
       </section>
     </>
   );

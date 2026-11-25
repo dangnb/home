@@ -1,4 +1,6 @@
 import Image from "next/image";
+import TiltCard3D from "@/components/ui/TiltCard3D";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
 
 interface TestimonialItem {
     name: string;
@@ -49,41 +51,45 @@ export default function Testimonials({ lang, settings }: TestimonialsProps) {
     return (
         <section className="testimonials-section section-padding">
             <div className="container">
-                <div className="section-header text-center" data-aos="fade-up">
-                    <span className="section-badge">
-                        <i className="ph-fill ph-chat-centered-text"></i> {fallback("Đánh giá thực tế", "Testimonials")}
-                    </span>
-                    <h2 className="section-title">{fallback("Khách Hàng Nói Gì Về Chúng Tôi", "Client Testimonials")}</h2>
-                    <div className="divider"></div>
-                    <p className="section-subtitle">
-                        {fallback("Sự hài lòng của khách hàng là thước đo thành công lớn nhất của chúng tôi.", "Customer satisfaction is our greatest measure of success.")}
-                    </p>
-                </div>
+                <RevealOnScroll variant="fade-up">
+                    <div className="section-header text-center">
+                        <span className="section-badge">
+                            <i className="ph-fill ph-chat-centered-text"></i> {fallback("Đánh giá thực tế", "Testimonials")}
+                        </span>
+                        <h2 className="section-title">{fallback("Khách Hàng Nói Gì Về Chúng Tôi", "Client Testimonials")}</h2>
+                        <div className="divider"></div>
+                        <p className="section-subtitle">
+                            {fallback("Sự hài lòng của khách hàng là thước đo thành công lớn nhất của chúng tôi.", "Customer satisfaction is our greatest measure of success.")}
+                        </p>
+                    </div>
+                </RevealOnScroll>
 
                 <div className="testimonials-grid">
                     {testimonials.map((item, idx) => (
-                        <div className="testimonial-card" key={idx} data-aos="fade-up" data-aos-delay={idx * 150}>
-                            <div>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                                    <div className="testi-stars">
-                                        <i className="ph-fill ph-star"></i>
-                                        <i className="ph-fill ph-star"></i>
-                                        <i className="ph-fill ph-star"></i>
-                                        <i className="ph-fill ph-star"></i>
-                                        <i className="ph-fill ph-star"></i>
+                        <RevealOnScroll key={idx} variant="fade-up" delay={idx * 100}>
+                            <TiltCard3D className="testimonial-card" maxTilt={5} style={{ height: "100%" }}>
+                                <div>
+                                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                                        <div className="testi-stars">
+                                            <i className="ph-fill ph-star"></i>
+                                            <i className="ph-fill ph-star"></i>
+                                            <i className="ph-fill ph-star"></i>
+                                            <i className="ph-fill ph-star"></i>
+                                            <i className="ph-fill ph-star"></i>
+                                        </div>
+                                        <i className="ph-fill ph-quotes" style={{ fontSize: "28px", color: "var(--brand-green)", opacity: 0.5 }}></i>
                                     </div>
-                                    <i className="ph-fill ph-quotes" style={{ fontSize: "28px", color: "var(--brand-green)", opacity: 0.5 }}></i>
+                                    <p className="testi-content">&ldquo;{lang === 'vi' ? item.content_vi : (item[`content_${lang}`] || item.content_en)}&rdquo;</p>
                                 </div>
-                                <p className="testi-content">&ldquo;{lang === 'vi' ? item.content_vi : (item[`content_${lang}`] || item.content_en)}&rdquo;</p>
-                            </div>
-                            <div className="testi-author">
-                                <Image src={item.avatar} alt={item.name} className="testi-avatar" width={60} height={60} unoptimized />
-                                <div className="testi-info">
-                                    <h4>{item.name}</h4>
-                                    <span>{lang === 'vi' ? item.role_vi : (item[`role_${lang}`] || item.role_en)}</span>
+                                <div className="testi-author">
+                                    <Image src={item.avatar} alt={item.name} className="testi-avatar" width={60} height={60} unoptimized />
+                                    <div className="testi-info">
+                                        <h4>{item.name}</h4>
+                                        <span>{lang === 'vi' ? item.role_vi : (item[`role_${lang}`] || item.role_en)}</span>
+                                    </div>
                                 </div>
-                            </div>
-                        </div>
+                            </TiltCard3D>
+                        </RevealOnScroll>
                     ))}
                 </div>
             </div>

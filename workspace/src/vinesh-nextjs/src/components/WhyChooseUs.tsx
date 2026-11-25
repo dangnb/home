@@ -1,3 +1,6 @@
+import TiltCard3D from "@/components/ui/TiltCard3D";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
+
 interface WhyChooseUsProps {
     lang: string;
 }
@@ -31,26 +34,30 @@ export default function WhyChooseUs({ lang }: WhyChooseUsProps) {
     return (
         <section className="why-choose-us section-padding">
             <div className="container">
-                <div className="section-header text-center" data-aos="fade-up">
-                    <span className="section-badge">
-                        <i className="ph-fill ph-trophy"></i> {fallback("Thế mạnh vượt trội", "Our Advantages")}
-                    </span>
-                    <h2 className="section-title">{fallback("Tại Sao Chọn Chúng Tôi?", "Why Choose Us?")}</h2>
-                    <div className="divider"></div>
-                    <p className="section-subtitle">
-                        {fallback("Những giá trị khác biệt làm nên thương hiệu của chúng tôi trên thị trường.", "The distinct values that build our brand in the market.")}
-                    </p>
-                </div>
+                <RevealOnScroll variant="fade-up">
+                    <div className="section-header text-center">
+                        <span className="section-badge">
+                            <i className="ph-fill ph-trophy"></i> {fallback("Thế mạnh vượt trội", "Our Advantages")}
+                        </span>
+                        <h2 className="section-title">{fallback("Tại Sao Chọn Chúng Tôi?", "Why Choose Us?")}</h2>
+                        <div className="divider"></div>
+                        <p className="section-subtitle">
+                            {fallback("Những giá trị khác biệt làm nên thương hiệu của chúng tôi trên thị trường.", "The distinct values that build our brand in the market.")}
+                        </p>
+                    </div>
+                </RevealOnScroll>
 
                 <div className="features-grid">
                     {features.map((feature, idx) => (
-                        <div className="feature-card" key={idx} data-aos="fade-up" data-aos-delay={idx * 120}>
-                            <div className="feature-icon">
-                                <i className={feature.icon}></i>
-                            </div>
-                            <h3 className="feature-title">{feature.title}</h3>
-                            <p className="feature-desc">{feature.desc}</p>
-                        </div>
+                        <RevealOnScroll key={idx} variant="fade-up" delay={idx * 90}>
+                            <TiltCard3D className="feature-card" maxTilt={6} style={{ height: "100%" }}>
+                                <div className="feature-icon">
+                                    <i className={feature.icon}></i>
+                                </div>
+                                <h3 className="feature-title">{feature.title}</h3>
+                                <p className="feature-desc">{feature.desc}</p>
+                            </TiltCard3D>
+                        </RevealOnScroll>
                     ))}
                 </div>
             </div>

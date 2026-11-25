@@ -428,7 +428,7 @@ export async function seedDemoData(force = false) {
             {
                 title: "Kiểm định Bình chịu áp lực & Bồn chứa khí",
                 description: "Thử thủy lực, siêu âm kiểm tra khuyết tật đường hàn và xác định áp suất làm việc tối đa an toàn.",
-                imageUrl: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop",
+                imageUrl: "/assets/service2.png",
                 linkUrl: "#",
                 order: 2,
                 categoryId: catInspection.id,

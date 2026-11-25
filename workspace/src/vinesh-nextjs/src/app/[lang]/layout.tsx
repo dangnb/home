@@ -3,12 +3,12 @@ export const revalidate = 60;
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingContact from "@/components/ui/FloatingContact";
-import prisma from "@/lib/prisma";
+import { getActiveLanguages, getMenuCategories, getSettingsMap } from "@/lib/queries";
 import { notFound } from "next/navigation";
 
 export async function generateStaticParams() {
     try {
-        const activeLangs = await prisma.language.findMany({ where: { isActive: true }, select: { code: true } });
+        const activeLangs = await getActiveLanguages();
         const codes = new Set(['vi', 'en', ...activeLangs.map(l => l.code)]);
         return Array.from(codes).map(code => ({ lang: code }));
     } catch {
@@ -25,17 +25,10 @@ export default async function LangLayout({
 }) {
     const { lang } = await params;
 
-    const [activeLangs, menuCategories, settingsArray] = await Promise.all([
-        prisma.language.findMany({ where: { isActive: true }, select: { code: true, name: true } }).catch(() => []),
-        prisma.category.findMany({
-            where: { isActive: true, isMenu: true, parentId: null },
-            orderBy: { order: 'asc' },
-            include: {
-                children: { where: { isActive: true }, orderBy: { order: 'asc' } },
-                services: { orderBy: { order: 'asc' } }
-            }
-        }).catch(() => []),
-        prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => [])
+    const [activeLangs, menuCategories, settings] = await Promise.all([
+        getActiveLanguages(),
+        getMenuCategories(),
+        getSettingsMap(),
     ]);
 
     // Bộ menu danh mục mặc định dự phòng nếu cơ sở dữ liệu tạm thời chưa khởi tạo hoặc rỗng
@@ -249,11 +242,6 @@ export default async function LangLayout({
 
     const isSupported = supportedLangs.some(l => l.code.toLowerCase() === lang.toLowerCase());
     if (!isSupported) return notFound();
-
-    const settings = settingsArray.reduce((acc: Record<string, string>, current: { key: string; value: string }) => {
-        acc[current.key] = current.value;
-        return acc;
-    }, {});
 
     return (
         <div className="site-layout-wrapper">

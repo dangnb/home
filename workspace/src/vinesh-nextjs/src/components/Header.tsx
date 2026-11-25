@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { useRouter, usePathname } from "next/navigation";
+import { usePathname } from "next/navigation";
 import "./Header.css";
 
 interface CategoryService {
@@ -31,7 +31,6 @@ export default function Header({ settings, lang, languages = [], menuCategories 
   const [scrolled, setScrolled] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
@@ -94,7 +93,7 @@ export default function Header({ settings, lang, languages = [], menuCategories 
     setLangOpen(false);
     setMobileMenuOpen(false);
     // Chuyển trang ngôn ngữ sạch sẽ để cập nhật toàn bộ RSC & trạng thái trang
-    window.location.href = newPath;
+    window.location.assign(newPath);
   };
 
   return (

@@ -19,6 +19,14 @@ const RATE_LIMIT_MAX_REQUESTS = 5; // Max 5 requests / phút
 
 function isRateLimited(ip: string): boolean {
     const now = Date.now();
+    if (rateLimitMap.size > 500) {
+        for (const [key, val] of rateLimitMap) {
+            if (now > val.resetTime) {
+                rateLimitMap.delete(key);
+            }
+        }
+    }
+
     const entry = rateLimitMap.get(ip);
 
     if (!entry || now > entry.resetTime) {
@@ -146,7 +154,7 @@ export async function proxy(request: NextRequest) {
     // ═══════════════════════════════════════════
     // 5. LOCALE REDIRECT (/ → /vi)
     // ═══════════════════════════════════════════
-    const pathnameHasLocale = /^\/[a-zA-Z0-9-]{2,6}(?:\/|$)/.test(pathname);
+    const pathnameHasLocale = /^\/[a-z]{2}(?:-[a-z]{2})?(?:\/|$)/i.test(pathname);
     if (pathnameHasLocale) {
         return addSecurityHeaders(NextResponse.next());
     }

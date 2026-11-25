@@ -40,23 +40,31 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = await req.json();
-    const { name, email, phone, message } = body;
-
-    // ── Validate required fields
-    if (!name || !email || !message) {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
       return NextResponse.json(
-        { error: "Vui lòng điền đầy đủ Họ tên, Email và Nội dung." },
+        { error: "Dữ liệu gửi lên không hợp lệ." },
         { status: 400 }
       );
     }
 
-    // ── Validate types (phải là string, không phải object/array)
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json(
+        { error: "Dữ liệu gửi lên không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
+    const { name, email, phone, message } = body as Record<string, unknown>;
+
+    // ── Validate types (phải là string, không phải object/array/number)
     if (
-      typeof name !== "string" ||
-      typeof email !== "string" ||
-      typeof message !== "string" ||
-      (phone && typeof phone !== "string")
+      (name !== undefined && name !== null && typeof name !== "string") ||
+      (email !== undefined && email !== null && typeof email !== "string") ||
+      (message !== undefined && message !== null && typeof message !== "string") ||
+      (phone !== undefined && phone !== null && typeof phone !== "string")
     ) {
       return NextResponse.json(
         { error: "Dữ liệu không hợp lệ." },
@@ -64,8 +72,22 @@ export async function POST(req: Request) {
       );
     }
 
+    // ── Sanitize & trim input TRƯỚC khi kiểm tra rỗng, email và độ dài
+    const sanitizedName = typeof name === "string" ? sanitizeInput(name) : "";
+    const sanitizedEmail = typeof email === "string" ? sanitizeInput(email) : "";
+    const sanitizedPhone = typeof phone === "string" ? sanitizeInput(phone) || null : null;
+    const sanitizedMessage = typeof message === "string" ? sanitizeInput(message) : "";
+
+    // ── Validate required fields
+    if (!sanitizedName || !sanitizedEmail || !sanitizedMessage) {
+      return NextResponse.json(
+        { error: "Vui lòng điền đầy đủ Họ tên, Email và Nội dung." },
+        { status: 400 }
+      );
+    }
+
     // ── Validate email format
-    if (!isValidEmail(email)) {
+    if (!isValidEmail(sanitizedEmail)) {
       return NextResponse.json(
         { error: "Định dạng email không hợp lệ." },
         { status: 400 }
@@ -73,24 +95,18 @@ export async function POST(req: Request) {
     }
 
     // ── Validate max length
-    if (name.length > MAX_NAME_LENGTH) {
+    if (sanitizedName.length > MAX_NAME_LENGTH) {
       return NextResponse.json({ error: `Họ tên không được vượt quá ${MAX_NAME_LENGTH} ký tự.` }, { status: 400 });
     }
-    if (email.length > MAX_EMAIL_LENGTH) {
+    if (sanitizedEmail.length > MAX_EMAIL_LENGTH) {
       return NextResponse.json({ error: `Email không được vượt quá ${MAX_EMAIL_LENGTH} ký tự.` }, { status: 400 });
     }
-    if (phone && phone.length > MAX_PHONE_LENGTH) {
+    if (sanitizedPhone && sanitizedPhone.length > MAX_PHONE_LENGTH) {
       return NextResponse.json({ error: `Số điện thoại không được vượt quá ${MAX_PHONE_LENGTH} ký tự.` }, { status: 400 });
     }
-    if (message.length > MAX_MESSAGE_LENGTH) {
+    if (sanitizedMessage.length > MAX_MESSAGE_LENGTH) {
       return NextResponse.json({ error: `Nội dung không được vượt quá ${MAX_MESSAGE_LENGTH} ký tự.` }, { status: 400 });
     }
-
-    // ── Sanitize input (strip HTML tags)
-    const sanitizedName = sanitizeInput(name);
-    const sanitizedEmail = sanitizeInput(email);
-    const sanitizedPhone = phone ? sanitizeInput(phone) : null;
-    const sanitizedMessage = sanitizeInput(message);
 
     // ── Tạo contact record
     const contact = await prisma.contact.create({

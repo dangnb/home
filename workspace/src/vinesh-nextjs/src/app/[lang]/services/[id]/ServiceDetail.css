@@ -11,13 +11,47 @@
 /* HERO & BREADCRUMB HEADER */
 .service-detail-hero {
   position: relative;
-  background: linear-gradient(135deg, #0b1329 0%, #0f172a 60%, #1e293b 100%);
+  overflow: hidden;
+  background-color: #090e17;
+  background-image:
+    radial-gradient(circle at 18% 28%, rgba(16, 185, 129, 0.2) 0%, transparent 50%),
+    radial-gradient(circle at 86% 72%, rgba(245, 158, 11, 0.1) 0%, transparent 46%),
+    linear-gradient(135deg, #090e17 0%, #0f172a 60%, #162238 100%);
   color: #ffffff;
-  padding: 130px 0 50px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 136px 0 54px 0;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.22);
+}
+
+.service-detail-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 85% at 50% 40%, #000 25%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 85% at 50% 40%, #000 25%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.service-detail-hero::after {
+  content: '';
+  position: absolute;
+  top: -120px;
+  right: -80px;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 68%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .service-detail-hero .container {
+  position: relative;
+  z-index: 2;
   max-width: 1240px;
 }
 
@@ -72,13 +106,14 @@
 }
 
 .service-detail-title {
+  font-family: var(--font-display, var(--font-primary, 'Inter', sans-serif));
   font-size: clamp(24px, 3.5vw, 38px);
   font-weight: 800;
-  line-height: 1.3;
+  line-height: 1.28;
   color: #ffffff;
   margin: 0 0 20px 0;
   max-width: 900px;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .service-meta-bar {
@@ -172,6 +207,7 @@
 }
 
 .service-article-body h2 {
+  font-family: var(--font-display, var(--font-primary, 'Inter', sans-serif));
   font-size: 22px;
   font-weight: 800;
   color: #0f172a;
@@ -253,18 +289,30 @@
 
 .service-step-card {
   background: #ffffff;
-  padding: 16px;
-  border-radius: 10px;
+  padding: 18px;
+  border-radius: 12px;
   border: 1px solid #e2e8f0;
   display: flex;
   gap: 14px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease,
+              background-color 0.28s ease;
+}
+
+.service-step-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(16, 185, 129, 0.45);
+  background-color: #fcfffd;
+  box-shadow: 0 14px 28px -8px rgba(16, 185, 129, 0.2), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
 }
 
 .service-step-number {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: var(--brand-green, #16a34a);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff;
   font-weight: 800;
   display: flex;
@@ -272,6 +320,13 @@
   justify-content: center;
   flex-shrink: 0;
   font-size: 14px;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+
+.service-step-card:hover .service-step-number {
+  transform: scale(1.08);
+  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.45);
 }
 
 .service-step-info h4 {
@@ -323,6 +378,13 @@
   gap: 28px;
 }
 
+@media (min-width: 993px) {
+  .service-sidebar {
+    position: sticky;
+    top: 108px;
+  }
+}
+
 .service-widget {
   background: #ffffff;
   border-radius: 16px;
@@ -332,6 +394,7 @@
 }
 
 .service-widget-title {
+  font-family: var(--font-display, var(--font-primary, 'Inter', sans-serif));
   font-size: 17px;
   font-weight: 700;
   color: #0f172a;
@@ -497,4 +560,23 @@
 .related-info span {
   font-size: 11.5px;
   color: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-step-card,
+  .service-step-number,
+  .sidebar-btn-call,
+  .sidebar-btn-zalo,
+  .service-cat-link,
+  .related-item {
+    transition: none !important;
+  }
+
+  .service-step-card:hover,
+  .service-step-card:hover .service-step-number,
+  .sidebar-btn-call:hover,
+  .sidebar-btn-zalo:hover,
+  .related-item:hover {
+    transform: none !important;
+  }
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
 
 interface AboutUsProps {
     settings?: Record<string, string>;
@@ -30,58 +31,62 @@ export default function AboutUs({ settings, lang }: AboutUsProps) {
         <section id="about" className="about-section section-padding">
             <div className="container">
                 <div className="about-grid">
-                    <div className="about-image-wrapper" style={{ position: "relative" }} data-aos="fade-right">
-                        <Image
-                            src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1470&auto=format&fit=crop"
-                            alt="About us"
-                            fill
-                            sizes="(max-width: 900px) 100vw, 50vw"
-                            style={{ objectFit: "cover", borderRadius: "20px" }}
-                            loading="lazy"
-                        />
-                        <div className="about-experience">
-                            <div className="exp-icon-circle">
-                                <i className="ph-fill ph-trophy"></i>
-                            </div>
-                            <div>
-                                <div className="exp-years">10+</div>
-                                <div className="exp-label">{fallback("Năm Kinh Nghiệm Uy Tín", "Years Experience")}</div>
+                    <RevealOnScroll variant="fade-right">
+                        <div className="about-image-wrapper" style={{ position: "relative" }}>
+                            <Image
+                                src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1470&auto=format&fit=crop"
+                                alt="About us"
+                                fill
+                                sizes="(max-width: 900px) 100vw, 50vw"
+                                style={{ objectFit: "cover", borderRadius: "20px" }}
+                                loading="lazy"
+                            />
+                            <div className="about-experience">
+                                <div className="exp-icon-circle">
+                                    <i className="ph-fill ph-trophy"></i>
+                                </div>
+                                <div>
+                                    <div className="exp-years">10+</div>
+                                    <div className="exp-label">{fallback("Năm Kinh Nghiệm Uy Tín", "Years Experience")}</div>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    <div className="about-content" data-aos="fade-left">
-                        <span className="about-subtitle-top">
-                            <i className="ph-fill ph-sparkle"></i> {fallback("Giới thiệu WebCare", "About WebCare")}
-                        </span>
-                        <h2 className="section-title" style={{ marginBottom: "16px", textAlign: "left" }}>{aboutTitle}</h2>
-                        <div className="divider" style={{ margin: "0 0 22px 0" }}></div>
-                        <h3 className="about-subtitle">{aboutSubtitle}</h3>
-                        <p className="about-text">{aboutDesc1}</p>
-                        <p className="about-text">{aboutDesc2}</p>
+                    </RevealOnScroll>
+                    <RevealOnScroll variant="fade-left" delay={120}>
+                        <div className="about-content">
+                            <span className="about-subtitle-top">
+                                <i className="ph-fill ph-sparkle"></i> {fallback("Giới thiệu WebCare", "About WebCare")}
+                            </span>
+                            <h2 className="section-title" style={{ marginBottom: "16px", textAlign: "left" }}>{aboutTitle}</h2>
+                            <div className="divider" style={{ margin: "0 0 22px 0" }}></div>
+                            <h3 className="about-subtitle">{aboutSubtitle}</h3>
+                            <p className="about-text">{aboutDesc1}</p>
+                            <p className="about-text">{aboutDesc2}</p>
 
-                        <ul className="about-features">
-                            <li>
-                                <span className="about-feature-icon"><i className="ph-fill ph-check-circle"></i></span>
-                                <span>{fallback("Chất lượng tiêu chuẩn cao", "Top Quality Standards")}</span>
-                            </li>
-                            <li>
-                                <span className="about-feature-icon"><i className="ph-fill ph-users-three"></i></span>
-                                <span>{fallback("Đội ngũ chuyên nghiệp", "Professional Experts")}</span>
-                            </li>
-                            <li>
-                                <span className="about-feature-icon"><i className="ph-fill ph-headset"></i></span>
-                                <span>{fallback("Hỗ trợ kỹ thuật 24/7", "24/7 Technical Support")}</span>
-                            </li>
-                            <li>
-                                <span className="about-feature-icon"><i className="ph-fill ph-shield-check"></i></span>
-                                <span>{fallback("Chi phí tối ưu & minh bạch", "Optimal & Fair Pricing")}</span>
-                            </li>
-                        </ul>
+                            <ul className="about-features">
+                                <li>
+                                    <span className="about-feature-icon"><i className="ph-fill ph-check-circle"></i></span>
+                                    <span>{fallback("Chất lượng tiêu chuẩn cao", "Top Quality Standards")}</span>
+                                </li>
+                                <li>
+                                    <span className="about-feature-icon"><i className="ph-fill ph-users-three"></i></span>
+                                    <span>{fallback("Đội ngũ chuyên nghiệp", "Professional Experts")}</span>
+                                </li>
+                                <li>
+                                    <span className="about-feature-icon"><i className="ph-fill ph-headset"></i></span>
+                                    <span>{fallback("Hỗ trợ kỹ thuật 24/7", "24/7 Technical Support")}</span>
+                                </li>
+                                <li>
+                                    <span className="about-feature-icon"><i className="ph-fill ph-shield-check"></i></span>
+                                    <span>{fallback("Chi phí tối ưu & minh bạch", "Optimal & Fair Pricing")}</span>
+                                </li>
+                            </ul>
 
-                        <Link href={`/${lang}/category/ve-webcare`} className="btn btn-primary" style={{ marginTop: "32px" }}>
-                            {fallback("Tìm hiểu thêm", "Learn More")} <i className="ph ph-arrow-right"></i>
-                        </Link>
-                    </div>
+                            <Link href={`/${lang}/category/ve-webcare`} className="btn btn-primary" style={{ marginTop: "32px" }}>
+                                {fallback("Tìm hiểu thêm", "Learn More")} <i className="ph ph-arrow-right"></i>
+                            </Link>
+                        </div>
+                    </RevealOnScroll>
                 </div>
             </div>
         </section>

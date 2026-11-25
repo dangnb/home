@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/utils';
 
 export default function robots(): MetadataRoute.Robots {
+    const baseUrl = getSiteUrl();
     return {
         rules: {
             userAgent: '*',
@@ -11,6 +13,6 @@ export default function robots(): MetadataRoute.Robots {
                 '/login'
             ],
         },
-        sitemap: 'https://home-theta-blue.vercel.app/sitemap.xml',
+        sitemap: `${baseUrl}/sitemap.xml`,
     };
 }

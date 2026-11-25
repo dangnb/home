@@ -2,8 +2,15 @@ export const revalidate = 60;
 
 import Services, { ServiceWithCategory } from "@/components/Services";
 import prisma from "@/lib/prisma";
+import {
+    getActiveLanguages,
+    getCategoryBySlug,
+    getSettingsMap,
+    sanitizeServiceImageUrl,
+} from "@/lib/queries";
 import Link from "next/link";
 import { Metadata } from 'next';
+import { notFound } from "next/navigation";
 
 const defaultCategories = [
     {
@@ -57,8 +64,10 @@ const defaultCategories = [
 ];
 
 export async function generateStaticParams() {
-    const activeLangs = await prisma.language.findMany({ where: { isActive: true }, select: { code: true } }).catch(() => []);
-    const categories = await prisma.category.findMany({ where: { isActive: true }, select: { slug: true } }).catch(() => []);
+    const [activeLangs, categories] = await Promise.all([
+        getActiveLanguages(),
+        prisma.category.findMany({ where: { isActive: true }, select: { slug: true } }).catch(() => []),
+    ]);
 
     const langs = activeLangs.length > 0 ? activeLangs.map(l => l.code) : ['vi', 'en'];
     const defaultSlugs = defaultCategories.flatMap(c => [c.slug, ...c.children.map(ch => ch.slug)]);
@@ -75,27 +84,30 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string, slug: string }> }): Promise<Metadata> {
     const { lang, slug } = await params;
-    const category = await prisma.category.findFirst({ where: { slug, isActive: true } }).catch(() => null);
+    const category = await getCategoryBySlug(slug);
 
     let title = slug.replace(/-/g, ' ');
     title = title.charAt(0).toUpperCase() + title.slice(1);
 
-    if (category && category.translations) {
-        try {
-            const t = JSON.parse(category.translations);
-            if (t[lang]?.title) title = t[lang].title;
-            else if (t['vi']?.title) title = t['vi'].title;
-        } catch (_e) { }
+    if (category) {
+        if (category.translations) {
+            try {
+                const t = JSON.parse(category.translations);
+                if (t[lang]?.title) title = t[lang].title;
+                else if (t['vi']?.title) title = t['vi'].title;
+            } catch (_e) { }
+        }
     } else {
         const found = defaultCategories.find(c => c.slug === slug) ||
             defaultCategories.flatMap(c => c.children).find(ch => ch.slug === slug);
-        if (found) {
-            title = lang === 'vi' ? found.titleVi : found.titleEn;
+        if (!found) {
+            notFound();
         }
+        title = lang === 'vi' ? found.titleVi : found.titleEn;
     }
 
     return {
-        title: `${title} | WebCare`,
+        title,
         description: `Danh mục ${title} - Cập nhật tất cả các thông tin và dịch vụ mới nhất tại WebCare ${lang.toUpperCase()}.`,
         openGraph: {
             title: `${title} - WebCare`,
@@ -108,24 +120,20 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
 export default async function CategoryPage({ params }: { params: Promise<{ lang: string, slug: string }> }) {
     const { lang, slug } = await params;
 
-    // Fetch the target category with defensive catch
-    let category = await prisma.category.findFirst({
-        where: { slug, isActive: true },
-        include: { children: true }
-    }).catch(() => null);
+    // Fetch the target category (deduplicated via React.cache)
+    let category = await getCategoryBySlug(slug);
 
     // If not found in DB, resolve from default categories
     if (!category) {
-        const found = defaultCategories.find(c => c.slug === slug) ||
-            defaultCategories.find(c => c.children.some(ch => ch.slug === slug));
+        const foundParent = defaultCategories.find(c => c.slug === slug);
 
-        if (found) {
+        if (foundParent) {
             category = {
-                id: found.id,
-                slug: found.slug,
+                id: foundParent.id,
+                slug: foundParent.slug,
                 translations: JSON.stringify({
-                    vi: { title: found.titleVi },
-                    en: { title: found.titleEn }
+                    vi: { title: foundParent.titleVi },
+                    en: { title: foundParent.titleEn }
                 }),
                 order: 1,
                 isActive: true,
@@ -133,7 +141,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
                 parentId: null,
                 createdAt: new Date(),
                 updatedAt: new Date(),
-                children: found.children.map(ch => ({
+                children: foundParent.children.map(ch => ({
                     id: ch.id,
                     slug: ch.slug,
                     translations: JSON.stringify({
@@ -143,12 +151,37 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
                     order: 1,
                     isActive: true,
                     isMenu: true,
-                    parentId: found.id,
+                    parentId: foundParent.id,
                     createdAt: new Date(),
                     updatedAt: new Date(),
                 }))
             };
+        } else {
+            const parentOfChild = defaultCategories.find(c => c.children.some(ch => ch.slug === slug));
+            const foundChild = parentOfChild?.children.find(ch => ch.slug === slug);
+
+            if (parentOfChild && foundChild) {
+                category = {
+                    id: foundChild.id,
+                    slug: foundChild.slug,
+                    translations: JSON.stringify({
+                        vi: { title: foundChild.titleVi },
+                        en: { title: foundChild.titleEn }
+                    }),
+                    order: 1,
+                    isActive: true,
+                    isMenu: true,
+                    parentId: parentOfChild.id,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    children: []
+                };
+            }
         }
+    }
+
+    if (!category) {
+        notFound();
     }
 
     // Determine category title based on lang
@@ -167,7 +200,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
     const childIds = category ? category.children.map(c => c.id) : [];
     const targetCategoryIds = category ? [category.id, ...childIds] : [];
 
-    const [dbServices, settingsArray] = await Promise.all([
+    const [dbServices, settings] = await Promise.all([
         targetCategoryIds.length > 0
             ? prisma.service.findMany({
                 where: { categoryId: { in: targetCategoryIds } },
@@ -175,13 +208,8 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
                 orderBy: { order: 'asc' }
             }).catch(() => [])
             : Promise.resolve([]),
-        prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => [])
+        getSettingsMap(),
     ]);
-
-    const settings = settingsArray.reduce((acc: Record<string, string>, current: { key: string; value: string }) => {
-        acc[current.key] = current.value;
-        return acc;
-    }, {});
 
     const fallback = (viText: string, enText: string) => lang === "vi" ? viText : enText;
 
@@ -229,7 +257,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
                 `Khảo sát hiện trường, đánh giá rủi ro và cung cấp giải pháp tối ưu cho doanh nghiệp với độ chính xác cao.`,
                 `On-site survey, risk assessment, and optimal solutions tailored for enterprises with high accuracy.`
             ),
-            imageUrl: "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop",
+            imageUrl: "/assets/service2.png",
             linkUrl: "#",
             order: 2,
             categoryId: category?.id || slug,
@@ -296,9 +324,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
 
     const sanitizedDbServices = dbServices.map(svc => ({
         ...svc,
-        imageUrl: svc.imageUrl?.includes("photo-1504917599217")
-            ? "https://images.unsplash.com/photo-1581092335397-9583fe92d232?q=80&w=800&auto=format&fit=crop"
-            : svc.imageUrl
+        imageUrl: sanitizeServiceImageUrl(svc.imageUrl),
     }));
 
     const finalServices = (sanitizedDbServices && sanitizedDbServices.length > 0) ? sanitizedDbServices : fallbackCategoryServices;

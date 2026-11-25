@@ -1,6 +1,6 @@
 "use client";
 
-import { confirmDelete, toastSuccess } from "@/lib/swalTheme";
+import { confirmDelete, toastError, toastSuccess } from "@/lib/swalTheme";
 
 export default function DeleteButton({ action }: { action: () => Promise<unknown> | void }) {
     return (
@@ -15,8 +15,12 @@ export default function DeleteButton({ action }: { action: () => Promise<unknown
                 );
 
                 if (result.isConfirmed) {
-                    await action();
-                    toastSuccess("Đã xóa bay hơi thành công!");
+                    try {
+                        await action();
+                        toastSuccess("Đã xóa bay hơi thành công!");
+                    } catch (e) {
+                        toastError(e instanceof Error ? e.message : "Xóa thất bại!");
+                    }
                 }
             }}
         >

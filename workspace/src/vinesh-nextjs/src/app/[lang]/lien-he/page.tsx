@@ -1,7 +1,9 @@
 export const revalidate = 60;
 
 import ContactForm from "@/components/ContactForm";
-import prisma from "@/lib/prisma";
+import TiltCard3D from "@/components/ui/TiltCard3D";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
+import { getActiveLanguages, getSettingsMap } from "@/lib/queries";
 import Link from "next/link";
 import { Metadata } from "next";
 
@@ -9,13 +11,13 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang } = await params;
   const title = lang === "vi" ? "Liên hệ" : "Contact";
   return {
-    title: `${title} | WebCare`,
+    title,
     description: `Liên hệ với WebCare ${lang.toUpperCase()}`,
   };
 }
 
 export async function generateStaticParams() {
-  const activeLangs = await prisma.language.findMany({ where: { isActive: true }, select: { code: true } }).catch(() => []);
+  const activeLangs = await getActiveLanguages();
 
   const langs = activeLangs.length > 0 ? activeLangs.map(l => ({ lang: l.code })) : [{ lang: 'vi' }, { lang: 'en' }];
   return langs;
@@ -24,19 +26,14 @@ export async function generateStaticParams() {
 export default async function ContactPage({ params }: { params: Promise<{ lang: string }> }) {
   const { lang } = await params;
 
-  const settingsArray = await prisma.setting.findMany({ select: { key: true, value: true } }).catch(() => []);
-
-  const settings = settingsArray.reduce((acc: Record<string, string>, current: { key: string; value: string }) => {
-    acc[current.key] = current.value;
-    return acc;
-  }, {});
+  const settings = await getSettingsMap();
 
   const fallback = (viText: string, enText: string) => lang === "vi" ? viText : enText;
   const title = fallback("Liên hệ với chúng tôi", "Contact Us");
   const homeText = fallback("Trang chủ", "Home");
   const contactText = fallback("Liên hệ", "Contact");
 
-  const address = settings.address || "Khu Công nghiệp VSIP, Thuận An, Bình Dương";
+  const address = (lang === "vi" ? settings.address : settings[`address_${lang}`] || settings.address) || "Khu Công nghiệp VSIP, Thuận An, Bình Dương";
   const phone = settings.phone || "0984 929 693";
   const email = settings.email || "info@webcare.vn";
 
@@ -57,8 +54,8 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
       </section>
 
       <section className="contact-content">
-        <div className="contact-info-cards">
-          <div className="info-card">
+        <RevealOnScroll variant="fade-right" className="contact-info-cards">
+          <TiltCard3D className="info-card" dark maxTilt={5}>
             <div className="info-icon">
               <i className="ph-fill ph-map-pin"></i>
             </div>
@@ -66,9 +63,9 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
               <h3>{fallback("Văn Phòng", "Office")}</h3>
               <p>{address}</p>
             </div>
-          </div>
+          </TiltCard3D>
 
-          <div className="info-card">
+          <TiltCard3D className="info-card" dark maxTilt={5}>
             <div className="info-icon">
               <i className="ph-fill ph-phone"></i>
             </div>
@@ -76,9 +73,9 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
               <h3>{fallback("Điện Thoại", "Phone")}</h3>
               <a href={`tel:${phone.replace(/\s+/g, '')}`}>{phone}</a>
             </div>
-          </div>
+          </TiltCard3D>
 
-          <div className="info-card">
+          <TiltCard3D className="info-card" dark maxTilt={5}>
             <div className="info-icon">
               <i className="ph-fill ph-envelope"></i>
             </div>
@@ -86,10 +83,12 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
               <h3>Email</h3>
               <a href={`mailto:${email}`}>{email}</a>
             </div>
-          </div>
-        </div>
+          </TiltCard3D>
+        </RevealOnScroll>
 
-        <ContactForm lang={lang} />
+        <RevealOnScroll variant="fade-left" delay={120}>
+          <ContactForm lang={lang} />
+        </RevealOnScroll>
       </section>
 
       <section className="map-section" style={{ maxWidth: "1200px", margin: "0 auto", padding: "0 20px" }}>

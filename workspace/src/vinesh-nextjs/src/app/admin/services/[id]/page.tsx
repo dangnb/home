@@ -18,7 +18,14 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
     languages.sort((a, b) => a === 'vi' ? -1 : b === 'vi' ? 1 : 0);
 
     // Parse translations
-    const translations = service.translations ? JSON.parse(service.translations) : {};
+    let translations: Record<string, { title?: string; description?: string }> = {};
+    if (service.translations) {
+        try {
+            translations = JSON.parse(service.translations);
+        } catch {
+            translations = {};
+        }
+    }
     const updateAction = saveService.bind(null, service.id);
 
     const categories = await prisma.category.findMany({ where: { isActive: true }, orderBy: { order: 'asc' } }).catch(() => []);

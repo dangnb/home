@@ -1,3 +1,7 @@
+import AnimatedCounter from "@/components/ui/AnimatedCounter";
+import RevealOnScroll from "@/components/ui/RevealOnScroll";
+import TiltCard3D from "@/components/ui/TiltCard3D";
+
 interface TrustStatsProps {
   lang: string;
 }
@@ -35,20 +39,24 @@ export default function TrustStats({ lang }: TrustStatsProps) {
   return (
     <section className="trust-stats-section" aria-label="Trust & Credentials">
       <div className="container">
-        <div className="trust-stats-grid" data-aos="fade-up" data-aos-offset="30" suppressHydrationWarning>
-          {stats.map((item, idx) => (
-            <div key={idx} className="trust-stat-card">
-              <div className="trust-stat-icon-box">
-                <i className={item.icon}></i>
-              </div>
-              <div className="trust-stat-info">
-                <div className="trust-stat-number">{item.value}</div>
-                <div className="trust-stat-label">{item.label}</div>
-                <div className="trust-stat-sublabel">{item.sublabel}</div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <RevealOnScroll variant="fade-up">
+          <div className="trust-stats-grid">
+            {stats.map((item, idx) => (
+              <TiltCard3D key={idx} className="trust-stat-card" maxTilt={5}>
+                <div className="trust-stat-icon-box">
+                  <i className={item.icon}></i>
+                </div>
+                <div className="trust-stat-info">
+                  <div className="trust-stat-number">
+                    <AnimatedCounter value={item.value} />
+                  </div>
+                  <div className="trust-stat-label">{item.label}</div>
+                  <div className="trust-stat-sublabel">{item.sublabel}</div>
+                </div>
+              </TiltCard3D>
+            ))}
+          </div>
+        </RevealOnScroll>
       </div>
     </section>
   );

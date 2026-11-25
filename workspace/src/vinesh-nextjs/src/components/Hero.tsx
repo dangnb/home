@@ -3,7 +3,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import "./Hero.css";
+
+const Hero3DScene = dynamic(() => import("@/components/ui/Hero3DScene"), { ssr: false });
 
 interface SlideTranslation {
   title?: string;
@@ -123,7 +126,7 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
               sizes="100vw"
             />
           </div>
-          <div className="container hero-slider-content">
+          <div className="container hero-slider-content hero-grid-content">
             {slide.subtitle && (
               <div className="hero-slider-badge">
                 <i className="ph-fill ph-sparkle"></i>
@@ -144,6 +147,10 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
         </div>
       ))}
 
+      <div className="hero-3d-layer" aria-hidden="true">
+        <Hero3DScene />
+      </div>
+
       {/* Slider Controls */}
       <div className="slider-controls">
         <button className="slider-arrow" onClick={() => setCurrentSlide((currentSlide - 1 + slides.length) % slides.length)}>
@@ -159,6 +166,14 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
           <span key={i} className={`slider-dot ${i === currentSlide ? "active" : ""}`} onClick={() => setCurrentSlide(i)}></span>
         ))}
       </div>
+
+      <a href={`/${lang}#about`} className="hero-scroll-cue" aria-label={fallback("Cuộn xuống để khám phá", "Scroll down to explore")}>
+        <span className="hero-scroll-mouse" aria-hidden="true">
+          <span className="hero-scroll-wheel" />
+        </span>
+        <span>{fallback("Khám phá", "Explore")}</span>
+        <i className="ph ph-arrow-down" aria-hidden="true"></i>
+      </a>
     </section>
   );
 }

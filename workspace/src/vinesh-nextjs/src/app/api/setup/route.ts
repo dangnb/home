@@ -66,7 +66,7 @@ export async function GET() {
 
         return NextResponse.json({ message: 'Seeding completed!' });
     } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : "Internal Server Error";
-        return NextResponse.json({ error: errorMsg }, { status: 500 });
+        console.error("❌ Setup API error:", err);
+        return NextResponse.json({ error: "Đã xảy ra lỗi máy chủ." }, { status: 500 });
     }
 }
