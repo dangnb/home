@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@prisma/client', 'bcrypt'],
   images: {
     formats: ['image/avif', 'image/webp'],
+    qualities: [75, 82],
     minimumCacheTTL: 31536000,
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },

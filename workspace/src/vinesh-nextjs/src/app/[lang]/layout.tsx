@@ -3,6 +3,7 @@ export const revalidate = 60;
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FloatingContact from "@/components/ui/FloatingContact";
+import IntroSplash3D from "@/components/ui/IntroSplash3D";
 import { getActiveLanguages, getMenuCategories, getSettingsMap } from "@/lib/queries";
 import { notFound } from "next/navigation";
 
@@ -245,6 +246,7 @@ export default async function LangLayout({
 
     return (
         <div className="site-layout-wrapper">
+            <IntroSplash3D lang={lang} />
             <Header settings={settings} lang={lang} languages={supportedLangs} menuCategories={finalMenuCategories} />
             {children}
             <Footer settings={settings} lang={lang} />
