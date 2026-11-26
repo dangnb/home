@@ -1,30 +1,41 @@
 import prisma from "@/lib/prisma";
 import { saveService } from "../../actions";
-import Link from "next/link";
-import NewServiceForm from "./NewServiceForm";
+import ServiceEditorForm, { EditorLanguage } from "../ServiceEditorForm";
+
+const FALLBACK_LANGUAGES: EditorLanguage[] = [
+    { code: "vi", name: "Tiếng Việt", isDefault: true },
+    { code: "en", name: "English", isDefault: false },
+];
 
 export default async function NewServicePage() {
     const createAction = saveService.bind(null, undefined);
 
-    // Fetch languages from DB
-    const langRecords = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
-    const languages = langRecords.length > 0 ? langRecords.map(l => l.code) : ['vi', 'en'];
-    languages.sort((a, b) => a === 'vi' ? -1 : b === 'vi' ? 1 : 0);
+    const [langRecords, categories, orderAgg] = await Promise.all([
+        prisma.language
+            .findMany({ where: { isActive: true }, orderBy: [{ isDefault: "desc" }, { code: "asc" }] })
+            .catch(() => []),
+        prisma.category
+            .findMany({ where: { isActive: true }, orderBy: { order: "asc" } })
+            .catch(() => []),
+        prisma.service
+            .aggregate({ _max: { order: true } })
+            .catch(() => ({ _max: { order: 0 } })),
+    ]);
 
-    const categories = await prisma.category.findMany({ where: { isActive: true }, orderBy: { order: 'asc' } }).catch(() => []);
+    const languages: EditorLanguage[] =
+        langRecords.length > 0
+            ? langRecords.map((l) => ({ code: l.code, name: l.name, isDefault: l.isDefault }))
+            : FALLBACK_LANGUAGES;
+
+    const suggestedOrder = (orderAgg._max.order ?? 0) + 1;
 
     return (
-        <div className="admin-container">
-            <div className="admin-page-header">
-                <div>
-                    <Link href="/admin/services" style={{ color: "#64748b", textDecoration: "none", fontSize: "0.9rem", display: "inline-flex", alignItems: "center", gap: "5px" }}>
-                        <i className="ph ph-arrow-left"></i> Quay lại
-                    </Link>
-                    <h1 className="admin-page-title" style={{ marginTop: "10px" }}>Thêm Bài viết mới</h1>
-                </div>
-            </div>
-
-            <NewServiceForm languages={languages} categories={categories} action={createAction} />
-        </div>
+        <ServiceEditorForm
+            mode="create"
+            languages={languages}
+            categories={categories}
+            defaultOrder={suggestedOrder}
+            action={createAction}
+        />
     );
 }

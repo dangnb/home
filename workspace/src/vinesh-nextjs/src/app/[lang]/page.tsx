@@ -5,10 +5,12 @@ import {
     getActiveSlides,
     getAllServices,
     getFeaturedCourses,
+    getFeaturedPartners,
     getSettingsMap,
     sanitizeServiceImageUrl,
 } from "@/lib/queries";
 import { getSiteUrl } from "@/lib/utils";
+import { buildAlternates, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import Hero from "@/components/Hero";
 import TrustStats from "@/components/TrustStats";
 import Services from "@/components/Services";
@@ -28,7 +30,10 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
     const { lang } = await params;
-    const siteSettings = await getSettingsMap();
+    const [siteSettings, activeLangs] = await Promise.all([
+        getSettingsMap(),
+        getActiveLanguages(),
+    ]);
 
     const isVi = lang === "vi";
     const title = isVi
@@ -38,21 +43,38 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
         ? (siteSettings.heroDesc || "Các giải pháp tư vấn toàn diện, dịch vụ kỹ thuật và hỗ trợ chuyên nghiệp cho doanh nghiệp.")
         : (siteSettings[`heroDesc_${lang}`] || "Comprehensive consulting solutions, technical services, and professional support for enterprises.");
 
+    const alternates = buildAlternates(lang, "", activeLangs.map((l) => l.code));
+
     return {
         title,
         description,
-        openGraph: { title, description },
+        alternates,
+        openGraph: {
+            title,
+            description,
+            url: alternates.canonical as string,
+            locale: getOgLocale(lang),
+            type: "website",
+            images: [{ url: toAbsoluteUrl("/assets/hero.png"), width: 1200, height: 630, alt: title }],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title,
+            description,
+            images: [toAbsoluteUrl("/assets/hero.png")],
+        },
     };
 }
 
 export default async function Home({ params }: { params: Promise<{ lang: string }> }) {
     const { lang } = await params;
 
-    const [rawServices, settings, dbSlides, rawFeaturedCourses] = await Promise.all([
+    const [rawServices, settings, dbSlides, rawFeaturedCourses, featuredPartners] = await Promise.all([
         getAllServices(),
         getSettingsMap(),
         getActiveSlides(),
         getFeaturedCourses(),
+        getFeaturedPartners(),
     ]);
 
     // Sanitize any broken image URLs
@@ -67,28 +89,45 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
     }));
 
     const siteUrl = getSiteUrl();
+    const sameAs = [settings.facebook, settings.youtube, settings.linkedin].filter(
+        (u): u is string => Boolean(u && /^https?:\/\//i.test(u))
+    );
 
     const jsonLd = {
         "@context": "https://schema.org",
-        "@type": "LocalBusiness",
-        "name": settings.siteName || "WebCare",
-        "image": `${siteUrl}/assets/hero.png`,
-        "telephone": settings.phone || "0984 929 693",
-        "email": settings.email || "info@webcare.vn",
-        "address": {
-            "@type": "PostalAddress",
-            "streetAddress": settings.address || "Khu Công nghiệp VSIP",
-            "addressLocality": "Bình Dương",
-            "addressCountry": "VN"
-        },
-        "url": siteUrl
+        "@graph": [
+            {
+                "@type": "LocalBusiness",
+                "@id": `${siteUrl}/#organization`,
+                "name": settings.siteName || "WebCare",
+                "image": `${siteUrl}/assets/hero.png`,
+                "telephone": settings.phone || "0984 929 693",
+                "email": settings.email || "info@webcare.vn",
+                "address": {
+                    "@type": "PostalAddress",
+                    "streetAddress": settings.address || "Khu Công nghiệp VSIP",
+                    "addressLocality": "Bình Dương",
+                    "addressCountry": "VN"
+                },
+                "url": siteUrl,
+                ...(sameAs.length > 0 ? { "sameAs": sameAs } : {}),
+            },
+            {
+                "@type": "WebSite",
+                "@id": `${siteUrl}/#website`,
+                "url": siteUrl,
+                "name": settings.siteName || "WebCare",
+                "inLanguage": lang,
+                "publisher": { "@id": `${siteUrl}/#organization` },
+            },
+        ],
     };
 
     return (
         <main>
             <script
                 type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+                dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
             />
             <Hero settings={settings} slides={dbSlides} lang={lang} />
             <TrustStats lang={lang} />
@@ -96,7 +135,7 @@ export default async function Home({ params }: { params: Promise<{ lang: string 
             <Services services={services} settings={settings} lang={lang} />
             <CoursesSection courses={featuredCourses} lang={lang} />
             <WhyChooseUs lang={lang} />
-            <Partners lang={lang} settings={settings} />
+            <Partners lang={lang} settings={settings} partners={featuredPartners} />
             <Testimonials lang={lang} settings={settings} />
         </main>
     );

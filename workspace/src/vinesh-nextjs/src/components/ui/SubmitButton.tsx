@@ -16,17 +16,16 @@ export default function SubmitButton({ children, className, icon }: SubmitButton
             type="submit"
             className={className || "admin-btn btn-primary"}
             disabled={pending}
-            style={pending ? { opacity: 0.7, cursor: "not-allowed" } : {}}
         >
             {pending ? (
                 <>
-                    <i className="ph ph-spinner ph-spin" style={{ marginRight: "8px" }}></i>
-                    Đang xử lý...
+                    <i className="ph ph-spinner ph-spin"></i>
+                    <span>Đang lưu...</span>
                 </>
             ) : (
                 <>
-                    {icon && <span style={{ marginRight: "5px" }}>{icon}</span>}
-                    {children}
+                    {icon}
+                    <span>{children}</span>
                 </>
             )}
         </button>

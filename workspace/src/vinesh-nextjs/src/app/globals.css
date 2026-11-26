@@ -1496,3 +1496,59 @@ img {
 }
 
 
+
+
+/* ==========================================================================
+   RENDERING PERFORMANCE — BELOW-THE-FOLD CONTENT VISIBILITY & SHIMMER SYSTEM
+   ========================================================================== */
+.about-section,
+.services,
+.courses-home-section,
+.why-choose-us,
+.partners-section,
+.testimonials-section,
+.cta-section,
+.footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 580px;
+}
+
+.sk-shimmer {
+  background: linear-gradient(90deg, #eef2f6 25%, #e2e8f0 50%, #eef2f6 75%);
+  background-size: 200% 100%;
+  animation: skWave 1.35s ease-in-out infinite;
+}
+
+.sk-shimmer-dark {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.06) 25%, rgba(255, 255, 255, 0.14) 50%, rgba(255, 255, 255, 0.06) 75%);
+  background-size: 200% 100%;
+  animation: skWave 1.35s ease-in-out infinite;
+}
+
+@keyframes skWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-shimmer,
+  .sk-shimmer-dark {
+    animation: none;
+  }
+}
+
+.sk-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 32px;
+}
+
+@media (max-width: 960px) {
+  .sk-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}

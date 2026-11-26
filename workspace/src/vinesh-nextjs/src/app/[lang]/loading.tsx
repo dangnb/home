@@ -1,139 +1,43 @@
 export default function Loading() {
   return (
     <div className="page-skeleton-wrapper" aria-hidden="true">
-      {/* Hero Banner Skeleton */}
-      <div className="skeleton-hero">
-        <div className="skeleton-breadcrumb"></div>
-        <div className="skeleton-title"></div>
+      <div
+        style={{
+          padding: "160px 24px 80px",
+          background: "linear-gradient(180deg, #090e17 0%, #0f172a 100%)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "16px",
+        }}
+      >
+        <div className="sk-shimmer-dark" style={{ width: "160px", height: "24px", borderRadius: "4px" }} />
+        <div className="sk-shimmer-dark" style={{ width: "420px", maxWidth: "85%", height: "42px", borderRadius: "6px" }} />
+        <div className="sk-shimmer-dark" style={{ width: "300px", maxWidth: "70%", height: "18px", borderRadius: "4px" }} />
       </div>
 
-      {/* Content Section Skeleton */}
-      <div className="container" style={{ padding: "70px 20px" }}>
-        <div className="skeleton-section-header">
-          <div className="skeleton-pill"></div>
-          <div className="skeleton-heading"></div>
-        </div>
-
-        <div className="skeleton-grid">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="skeleton-card">
-              <div className="skeleton-img"></div>
-              <div className="skeleton-card-body">
-                <div className="skeleton-line" style={{ width: "70%", height: "20px" }}></div>
-                <div className="skeleton-line" style={{ width: "90%" }}></div>
-                <div className="skeleton-line" style={{ width: "60%" }}></div>
-                <div className="skeleton-line" style={{ width: "40%", marginTop: "12px", height: "14px" }}></div>
+      <div className="container" style={{ padding: "56px 24px 80px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "24px" }}>
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div
+              key={i}
+              style={{
+                borderRadius: "8px",
+                border: "1px solid #e2e8f0",
+                background: "#ffffff",
+                overflow: "hidden",
+              }}
+            >
+              <div className="sk-shimmer" style={{ width: "100%", height: "196px" }} />
+              <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div className="sk-shimmer" style={{ width: "78%", height: "20px", borderRadius: "4px" }} />
+                <div className="sk-shimmer" style={{ width: "95%", height: "13px", borderRadius: "4px" }} />
+                <div className="sk-shimmer" style={{ width: "68%", height: "13px", borderRadius: "4px" }} />
               </div>
             </div>
           ))}
         </div>
       </div>
-
-      <style>{`
-        .page-skeleton-wrapper {
-          width: 100%;
-          min-height: 80vh;
-          background: #ffffff;
-        }
-
-        .skeleton-hero {
-          padding-top: 170px;
-          padding-bottom: 85px;
-          background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 16px;
-        }
-
-        .skeleton-breadcrumb {
-          width: 160px;
-          height: 28px;
-          border-radius: 9999px;
-          background: rgba(255, 255, 255, 0.08);
-          animation: skeletonShimmerDark 1.6s infinite ease-in-out;
-        }
-
-        .skeleton-title {
-          width: 280px;
-          max-width: 80%;
-          height: 42px;
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.12);
-          animation: skeletonShimmerDark 1.6s infinite ease-in-out;
-        }
-
-        .skeleton-section-header {
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 12px;
-          margin-bottom: 48px;
-        }
-
-        .skeleton-pill {
-          width: 120px;
-          height: 26px;
-          border-radius: 9999px;
-          background: #f1f5f9;
-          animation: skeletonShimmerLight 1.6s infinite ease-in-out;
-        }
-
-        .skeleton-heading {
-          width: 240px;
-          height: 32px;
-          border-radius: 8px;
-          background: #e2e8f0;
-          animation: skeletonShimmerLight 1.6s infinite ease-in-out;
-        }
-
-        .skeleton-grid {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-          gap: 30px;
-        }
-
-        .skeleton-card {
-          border-radius: 18px;
-          border: 1px solid #f1f5f9;
-          background: #ffffff;
-          overflow: hidden;
-          box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
-        }
-
-        .skeleton-img {
-          width: 100%;
-          height: 200px;
-          background: #f1f5f9;
-          animation: skeletonShimmerLight 1.6s infinite ease-in-out;
-        }
-
-        .skeleton-card-body {
-          padding: 24px;
-          display: flex;
-          flex-direction: column;
-          gap: 10px;
-        }
-
-        .skeleton-line {
-          height: 14px;
-          border-radius: 6px;
-          background: #f1f5f9;
-          animation: skeletonShimmerLight 1.6s infinite ease-in-out;
-        }
-
-        @keyframes skeletonShimmerLight {
-          0% { background-color: #f1f5f9; }
-          50% { background-color: #e2e8f0; }
-          100% { background-color: #f1f5f9; }
-        }
-
-        @keyframes skeletonShimmerDark {
-          0% { background-color: rgba(255, 255, 255, 0.06); }
-          50% { background-color: rgba(255, 255, 255, 0.14); }
-          100% { background-color: rgba(255, 255, 255, 0.06); }
-        }
-      `}</style>
     </div>
   );
 }

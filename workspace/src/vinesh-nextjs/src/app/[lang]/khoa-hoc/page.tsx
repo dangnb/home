@@ -8,6 +8,7 @@ import {
   sanitizeServiceImageUrl,
 } from "@/lib/queries";
 import CoursesCatalog from "@/components/CoursesCatalog";
+import { buildAlternates, buildBreadcrumbJsonLd, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import "@/components/Courses.css";
 
 export async function generateStaticParams() {
@@ -23,18 +24,32 @@ export async function generateMetadata({
   params: Promise<{ lang: string }>;
 }): Promise<Metadata> {
   const { lang } = await params;
+  const activeLangs = await getActiveLanguages();
   const isVi = lang === "vi";
   const title = isVi ? "Khóa học đào tạo" : "Training Courses";
   const description = isVi
     ? "Danh sách các khóa huấn luyện An toàn Vệ sinh Lao động, Sơ cấp cứu, PCCC và chuyên gia đánh giá ISO chuẩn quy định tại WebCare."
     : "Explore Occupational Safety & Health, First Aid, Fire Fighting, and ISO Internal Auditor training courses at WebCare.";
 
+  const alternates = buildAlternates(lang, "/khoa-hoc", activeLangs.map((l) => l.code));
+
   return {
     title,
     description,
+    alternates,
     openGraph: {
-      title,
+      title: `${title} | WebCare`,
       description,
+      url: alternates.canonical as string,
+      locale: getOgLocale(lang),
+      type: "website",
+      images: [{ url: toAbsoluteUrl("/assets/hero.png"), width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | WebCare`,
+      description,
+      images: [toAbsoluteUrl("/assets/hero.png")],
     },
   };
 }
@@ -53,8 +68,14 @@ export default async function CoursesPage({
     imageUrl: sanitizeServiceImageUrl(course.imageUrl),
   }));
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: isVi ? "Trang chủ" : "Home", path: `/${lang}` },
+    { name: isVi ? "Khóa học đào tạo" : "Training Courses", path: `/${lang}/khoa-hoc` },
+  ]);
+
   return (
     <main className="courses-page-wrapper">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <section className="courses-hero">
         <div className="courses-hero-inner">
           <nav className="courses-breadcrumb" aria-label="Breadcrumb">

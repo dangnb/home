@@ -9,20 +9,24 @@ const FALLBACK_LANGUAGES: Language[] = [
 ];
 
 export default async function NewCategoryPage() {
-    const dbLanguages = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
+    const dbLanguages = await prisma.language
+        .findMany({ where: { isActive: true }, orderBy: { code: "asc" } })
+        .catch(() => []);
     const languages = dbLanguages.length > 0 ? dbLanguages : FALLBACK_LANGUAGES;
-    const allCategories = await prisma.category.findMany({ orderBy: { order: 'asc' } }).catch(() => []);
+    const allCategories = await prisma.category.findMany({ orderBy: { order: "asc" } }).catch(() => []);
 
     return (
-        <div className="admin-container-large">
+        <div className="admin-container">
             <div className="admin-page-header">
-                <Link href="/admin/categories" className="admin-btn btn-outline">
-                    <i className="ph ph-arrow-left"></i> Quay lại
-                </Link>
-                <h1 className="admin-page-title" style={{ marginLeft: "15px" }}>Thêm Danh mục Mới</h1>
+                <div className="admin-page-header-left">
+                    <Link href="/admin/categories" className="admin-back-link">
+                        <i className="ph ph-arrow-left"></i> Quay lại danh sách danh mục
+                    </Link>
+                    <h1 className="admin-page-title">Thêm Danh mục mới</h1>
+                </div>
             </div>
 
             <CategoryForm languages={languages} allCategories={allCategories} />
         </div>
-    )
+    );
 }

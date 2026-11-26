@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUser } from "../actions";
 import FormInput from "@/components/ui/FormInput";
+import { toastSuccess } from "@/lib/swalTheme";
 
 export default function CreateUserForm() {
     const router = useRouter();
@@ -24,6 +25,7 @@ export default function CreateUserForm() {
             if (res?.error) {
                 setError(res.error);
             } else {
+                toastSuccess("Đã tạo tài khoản người dùng mới.");
                 form.reset();
                 setOpen(false);
                 router.refresh();
@@ -37,58 +39,101 @@ export default function CreateUserForm() {
 
     if (!open) {
         return (
-            <button onClick={() => setOpen(true)} className="admin-btn btn-primary" style={{ marginBottom: "20px" }}>
-                <i className="ph ph-plus"></i> Thêm Người Dùng Mới
-            </button>
+            <div style={{ marginBottom: "18px" }}>
+                <button type="button" onClick={() => setOpen(true)} className="admin-btn btn-primary">
+                    <i className="ph ph-user-plus"></i> Thêm Người dùng mới
+                </button>
+            </div>
         );
     }
 
     return (
-        <div className="admin-card" style={{ marginBottom: "30px", borderLeft: "4px solid #3b82f6" }}>
-            <h3 style={{ marginTop: 0, marginBottom: "20px", fontSize: "1.1rem" }}>Tạo Tài khoản mới</h3>
-            {error && <div style={{ color: "#ef4444", marginBottom: "15px", fontWeight: "bold" }}>{error}</div>}
+        <div className="admin-card" style={{ marginBottom: "20px", borderLeft: "3px solid #059669" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+                <h3 className="admin-form-section-title" style={{ margin: 0 }}>
+                    <i className="ph ph-user-plus"></i> Tạo Tài khoản mới
+                </h3>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setOpen(false);
+                        setError(null);
+                    }}
+                    className="admin-btn btn-outline admin-icon-btn"
+                    aria-label="Đóng biểu mẫu"
+                >
+                    <i className="ph ph-x"></i>
+                </button>
+            </div>
 
-            <form onSubmit={handleSubmit} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                <FormInput
-                    label="Email đăng nhập"
-                    type="email"
-                    name="email"
-                    required
-                    placeholder="vidu@webcare.vn"
-                />
+            {error && (
+                <div
+                    style={{
+                        background: "#fef2f2",
+                        border: "1px solid #fecaca",
+                        color: "#b91c1c",
+                        padding: "10px 14px",
+                        borderRadius: "6px",
+                        marginBottom: "16px",
+                        fontSize: "0.86rem",
+                        fontWeight: 600,
+                    }}
+                >
+                    <i className="ph ph-warning-circle"></i> {error}
+                </div>
+            )}
 
-                <FormInput
-                    label="Tên hiển thị"
-                    type="text"
-                    name="name"
-                    required
-                    placeholder="Nguyễn Văn A"
-                />
+            <form onSubmit={handleSubmit}>
+                <div className="admin-form-grid-2">
+                    <FormInput
+                        label="Email đăng nhập *"
+                        type="email"
+                        name="email"
+                        required
+                        placeholder="vidu@webcare.vn"
+                    />
 
-                <FormInput
-                    label="Mật khẩu"
-                    type="password"
-                    name="password"
-                    required
-                    placeholder="********"
-                    minLength={6}
-                />
+                    <FormInput
+                        label="Họ và tên hiển thị *"
+                        type="text"
+                        name="name"
+                        required
+                        placeholder="Nguyễn Văn A"
+                    />
 
-                <div className="admin-form-group">
-                    <label className="admin-label">Quyền hạn (Role)</label>
-                    <select name="role" className="admin-input" defaultValue="USER">
-                        <option value="USER">USER (Chỉ xem)</option>
-                        <option value="EDITOR">EDITOR (Biên tập bài viết)</option>
-                        <option value="ADMIN">ADMIN (Quản trị toàn quyền)</option>
-                    </select>
+                    <FormInput
+                        label="Mật khẩu (tối thiểu 6 ký tự) *"
+                        type="password"
+                        name="password"
+                        required
+                        placeholder="••••••••"
+                        minLength={6}
+                    />
+
+                    <div className="admin-form-group">
+                        <label className="admin-label">Vai trò &amp; Quyền hạn</label>
+                        <select name="role" className="admin-input" defaultValue="EDITOR">
+                            <option value="USER">USER (Thành viên — Không vào Admin)</option>
+                            <option value="EDITOR">EDITOR (Biên tập nội dung &amp; Khóa học)</option>
+                            <option value="ADMIN">ADMIN (Quản trị viên toàn quyền)</option>
+                        </select>
+                    </div>
                 </div>
 
-                <div style={{ gridColumn: "1 / -1", display: "flex", gap: "10px", marginTop: "10px" }}>
-                    <button type="submit" className="admin-btn btn-primary" disabled={loading}>
-                        {loading ? "Đang tạo..." : "Xác nhận Tạo"}
+                <div className="admin-form-footer" style={{ marginTop: "10px", paddingTop: "14px", justifyContent: "flex-end" }}>
+                    <button type="button" onClick={() => setOpen(false)} className="admin-btn btn-outline" disabled={loading}>
+                        Hủy bỏ
                     </button>
-                    <button type="button" onClick={() => setOpen(false)} className="admin-btn btn-outline">
-                        Hủy
+                    <button type="submit" className="admin-btn btn-primary" disabled={loading}>
+                        {loading ? (
+                            <>
+                                <i className="ph ph-spinner ph-spin"></i> Đang tạo...
+                            </>
+                        ) : (
+                            <>
+                                <i className="ph ph-check"></i> Xác nhận Tạo tài khoản
+                            </>
+                        )}
                     </button>
                 </div>
             </form>

@@ -4,20 +4,14 @@ import SlideForm from "../SlideForm";
 
 export default async function EditSlidePage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const slide = await prisma.slide.findUnique({ where: { id } }).catch(() => null);
+    const [slide, langRecords] = await Promise.all([
+        prisma.slide.findUnique({ where: { id } }).catch(() => null),
+        prisma.language.findMany({ where: { isActive: true }, orderBy: [{ isDefault: "desc" }, { code: "asc" }] }).catch(() => []),
+    ]);
 
     if (!slide) notFound();
 
-    const langRecords = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
-    const languages = langRecords.length > 0 ? langRecords.map(l => l.code) : ['vi', 'en'];
-    languages.sort((a, b) => a === 'vi' ? -1 : b === 'vi' ? 1 : 0);
+    const languages = langRecords.length > 0 ? langRecords.map((l) => l.code) : ["vi", "en"];
 
-    return (
-        <div className="admin-container">
-            <div className="admin-page-header">
-                <h1 className="admin-page-title">Sửa Slide</h1>
-            </div>
-            <SlideForm slide={slide} languages={languages} />
-        </div>
-    );
+    return <SlideForm slide={slide} languages={languages} />;
 }

@@ -31,13 +31,63 @@ export default function Header({ settings, lang, languages = [], menuCategories 
   const [scrolled, setScrolled] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [openSubmenuId, setOpenSubmenuId] = useState<string | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const navMenuRef = useRef<HTMLUListElement>(null);
   const pathname = usePathname();
+
+  const openSubmenu = (id: string) => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenSubmenuId(id);
+  };
+
+  const scheduleCloseSubmenu = (id: string) => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      setOpenSubmenuId((prev) => (prev === id ? null : prev));
+    }, 150);
+  };
+
+  const closeSubmenuNow = () => {
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    setOpenSubmenuId(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!openSubmenuId) return;
+    const onOutsideClick = (e: MouseEvent) => {
+      if (navMenuRef.current && !navMenuRef.current.contains(e.target as Node)) {
+        closeSubmenuNow();
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeSubmenuNow();
+    };
+    document.addEventListener("mousedown", onOutsideClick);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onOutsideClick);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openSubmenuId]);
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
     };
-    window.addEventListener("scroll", handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -195,7 +245,7 @@ export default function Header({ settings, lang, languages = [], menuCategories 
             </Link>
 
             {/* Desktop Nav */}
-            <ul className="main-menu">
+            <ul className="main-menu" ref={navMenuRef}>
               <li>
                 <Link href={`/${lang}`} className={pathname === `/${lang}` ? "active" : ""}>
                   {fallback("Trang chủ", "Home")}
@@ -213,14 +263,28 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                 }
                 const hasChildren = (cat.children && cat.children.length > 0) || (cat.services && cat.services.length > 0);
                 const isActive = pathname.startsWith(`/${lang}/category/${cat.slug}`);
+                const isSubOpen = openSubmenuId === cat.id;
 
                 return (
-                  <li key={cat.id}>
-                    <Link href={`/${lang}/category/${cat.slug}`} className={isActive ? "active" : ""}>
+                  <li
+                    key={cat.id}
+                    className={`${hasChildren ? "has-submenu" : ""} ${isSubOpen ? "submenu-open" : ""}`.trim()}
+                    onMouseEnter={hasChildren ? () => openSubmenu(cat.id) : undefined}
+                    onMouseLeave={hasChildren ? () => scheduleCloseSubmenu(cat.id) : undefined}
+                  >
+                    <Link
+                      href={`/${lang}/category/${cat.slug}`}
+                      className={isActive ? "active" : ""}
+                      onClick={closeSubmenuNow}
+                    >
                       {displayTitle} {hasChildren && <i className="ph ph-caret-down"></i>}
                     </Link>
                     {hasChildren && (
-                      <ul className="sub-menu">
+                      <ul
+                        className="sub-menu"
+                        onMouseEnter={() => openSubmenu(cat.id)}
+                        onMouseLeave={() => scheduleCloseSubmenu(cat.id)}
+                      >
                         {cat.children && cat.children.map((child: CategoryItem) => {
                           let childTitle = child.slug;
                           if (child.translations) {
@@ -232,7 +296,9 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                           }
                           return (
                             <li key={child.id}>
-                              <Link href={`/${lang}/category/${child.slug}`}>{childTitle}</Link>
+                              <Link href={`/${lang}/category/${child.slug}`} onClick={closeSubmenuNow}>
+                                {childTitle}
+                              </Link>
                             </li>
                           );
                         })}
@@ -249,7 +315,9 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                             : `/${lang}/services/${svc.id}`;
                           return (
                             <li key={`svc-${svc.id}`}>
-                              <Link href={svcLink}>{svcTitle}</Link>
+                              <Link href={svcLink} onClick={closeSubmenuNow}>
+                                {svcTitle}
+                              </Link>
                             </li>
                           );
                         })}
@@ -261,11 +329,28 @@ export default function Header({ settings, lang, languages = [], menuCategories 
 
               {/* Nếu có hơn 4 danh mục, gom gọn danh mục phụ vào menu dropdown 'Thêm' */}
               {menuCategories.length > 4 && (
-                <li>
-                  <span className="overflow-menu-trigger">
+                <li
+                  className={`has-submenu ${openSubmenuId === "__more__" ? "submenu-open" : ""}`}
+                  onMouseEnter={() => openSubmenu("__more__")}
+                  onMouseLeave={() => scheduleCloseSubmenu("__more__")}
+                >
+                  <button
+                    type="button"
+                    className="overflow-menu-trigger"
+                    style={{ background: "transparent", fontFamily: "inherit" }}
+                    aria-expanded={openSubmenuId === "__more__"}
+                    aria-haspopup="menu"
+                    onClick={() =>
+                      openSubmenuId === "__more__" ? closeSubmenuNow() : openSubmenu("__more__")
+                    }
+                  >
                     {fallback("Thêm", "More")} <i className="ph ph-caret-down"></i>
-                  </span>
-                  <ul className="sub-menu sub-menu-right">
+                  </button>
+                  <ul
+                    className="sub-menu sub-menu-right"
+                    onMouseEnter={() => openSubmenu("__more__")}
+                    onMouseLeave={() => scheduleCloseSubmenu("__more__")}
+                  >
                     {menuCategories.slice(4).map(cat => {
                       let displayTitle = cat.slug;
                       if (cat.translations) {
@@ -277,7 +362,9 @@ export default function Header({ settings, lang, languages = [], menuCategories 
                       }
                       return (
                         <li key={cat.id}>
-                          <Link href={`/${lang}/category/${cat.slug}`}>{displayTitle}</Link>
+                          <Link href={`/${lang}/category/${cat.slug}`} onClick={closeSubmenuNow}>
+                            {displayTitle}
+                          </Link>
                         </li>
                       );
                     })}

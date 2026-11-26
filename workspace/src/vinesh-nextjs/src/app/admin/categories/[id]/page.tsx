@@ -17,10 +17,12 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
         redirect("/admin/categories");
     }
 
-    const dbLanguages = await prisma.language.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } }).catch(() => []);
+    const dbLanguages = await prisma.language
+        .findMany({ where: { isActive: true }, orderBy: { code: "asc" } })
+        .catch(() => []);
     const languages = dbLanguages.length > 0 ? dbLanguages : FALLBACK_LANGUAGES;
 
-    const rawCategories = await prisma.category.findMany({ orderBy: { order: 'asc' } }).catch(() => []);
+    const rawCategories = await prisma.category.findMany({ orderBy: { order: "asc" } }).catch(() => []);
     const excludedIds = new Set<string>([category.id]);
     let added = true;
     while (added) {
@@ -32,18 +34,20 @@ export default async function EditCategoryPage({ params }: { params: Promise<{ i
             }
         }
     }
-    const allCategories = rawCategories.filter(cat => !excludedIds.has(cat.id));
+    const allCategories = rawCategories.filter((cat) => !excludedIds.has(cat.id));
 
     return (
-        <div className="admin-container-large">
+        <div className="admin-container">
             <div className="admin-page-header">
-                <Link href="/admin/categories" className="admin-btn btn-outline">
-                    <i className="ph ph-arrow-left"></i> Quay lại
-                </Link>
-                <h1 className="admin-page-title" style={{ marginLeft: "15px" }}>Cập nhật Danh mục</h1>
+                <div className="admin-page-header-left">
+                    <Link href="/admin/categories" className="admin-back-link">
+                        <i className="ph ph-arrow-left"></i> Quay lại danh sách danh mục
+                    </Link>
+                    <h1 className="admin-page-title">Chỉnh sửa Danh mục</h1>
+                </div>
             </div>
 
             <CategoryForm languages={languages} category={category} allCategories={allCategories} />
         </div>
-    )
+    );
 }

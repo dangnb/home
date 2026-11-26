@@ -12,6 +12,7 @@ import {
   sanitizeServiceImageUrl,
 } from "@/lib/queries";
 import { getTranslation, sanitizeHtml, stripHtml } from "@/lib/utils";
+import { buildAlternates, buildBreadcrumbJsonLd, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import ReadingProgressBar from "@/components/ui/ReadingProgressBar";
 import EnrollmentForm from "@/components/EnrollmentForm";
 import "@/components/Courses.css";
@@ -72,7 +73,10 @@ export async function generateMetadata({
   params: Promise<{ lang: string; slug: string }>;
 }): Promise<Metadata> {
   const { lang, slug } = await params;
-  const course = await getCourseBySlug(slug);
+  const [course, activeLangs] = await Promise.all([
+    getCourseBySlug(slug),
+    getActiveLanguages(),
+  ]);
 
   if (!course) {
     notFound();
@@ -93,13 +97,26 @@ export async function generateMetadata({
       ? "Chương trình đào tạo chuyên nghiệp tại WebCare."
       : "Professional training course at WebCare.");
 
+  const alternates = buildAlternates(lang, `/khoa-hoc/${slug}`, activeLangs.map((l) => l.code));
+  const absImg = toAbsoluteUrl(sanitizeServiceImageUrl(course.imageUrl));
+
   return {
     title,
     description,
+    alternates,
     openGraph: {
-      title,
+      title: `${title} | WebCare`,
       description,
+      url: alternates.canonical as string,
+      locale: getOgLocale(lang),
       type: "article",
+      images: [{ url: absImg, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | WebCare`,
+      description,
+      images: [absImg],
     },
   };
 }
@@ -158,8 +175,50 @@ export default async function CourseDetailPage({
     .filter((item) => item.id !== course.id)
     .slice(0, 3);
 
+  const courseMode =
+    course.format === "ONLINE"
+      ? "online"
+      : course.format === "HYBRID"
+      ? "blended"
+      : "onsite";
+
+  const courseJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": displayTitle,
+    "description": stripHtml(displaySummary || displayContent).slice(0, 260),
+    "image": toAbsoluteUrl(safeImageUrl),
+    "inLanguage": lang,
+    "provider": {
+      "@type": "Organization",
+      "name": settings.siteName || "WebCare",
+    },
+    "hasCourseInstance": {
+      "@type": "CourseInstance",
+      "courseMode": courseMode,
+    },
+    ...(course.price > 0
+      ? {
+          "offers": {
+            "@type": "Offer",
+            "price": course.price,
+            "priceCurrency": "VND",
+            "availability": "https://schema.org/InStock",
+          },
+        }
+      : {}),
+  };
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: isVi ? "Trang chủ" : "Home", path: `/${lang}` },
+    { name: isVi ? "Khóa học" : "Courses", path: `/${lang}/khoa-hoc` },
+    { name: displayTitle, path: `/${lang}/khoa-hoc/${course.slug}` },
+  ]);
+
   return (
     <main className="course-detail-wrapper">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(courseJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <ReadingProgressBar />
 
       <section className="course-detail-hero">

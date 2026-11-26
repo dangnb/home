@@ -49,8 +49,15 @@ function formatDateTime(isoString: string): string {
     return DATE_FORMATTER.format(date);
 }
 
+function escapeCsvCell(value: string | number | null | undefined): string {
+    const raw = String(value ?? "").replace(/\r?\n/g, " ");
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
+}
+
 export default function EnrollmentTableAction({ enrollments }: { enrollments: EnrollmentRow[] }) {
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+    const [query, setQuery] = useState("");
     const [loadingId, setLoadingId] = useState<string | null>(null);
     const router = useRouter();
 
@@ -71,15 +78,69 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
     }, [enrollments]);
 
     const filteredEnrollments = useMemo(() => {
-        if (statusFilter === "ALL") return enrollments;
-        return enrollments.filter((item) => item.status === statusFilter);
-    }, [enrollments, statusFilter]);
+        const q = query.trim().toLowerCase();
+        return enrollments.filter((item) => {
+            if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
+            if (!q) return true;
+            return (
+                item.fullName.toLowerCase().includes(q) ||
+                item.phone.toLowerCase().includes(q) ||
+                item.email.toLowerCase().includes(q) ||
+                (item.company && item.company.toLowerCase().includes(q)) ||
+                item.course.title.toLowerCase().includes(q)
+            );
+        });
+    }, [enrollments, statusFilter, query]);
+
+    const handleExportCsv = () => {
+        if (filteredEnrollments.length === 0) {
+            toastError("Không có dữ liệu phù hợp để xuất CSV.");
+            return;
+        }
+        const headers = [
+            "Thời gian",
+            "Họ và tên",
+            "Số điện thoại",
+            "Email",
+            "Đơn vị / Công ty",
+            "Số lượng học viên",
+            "Khóa học",
+            "Ghi chú",
+            "Trạng thái",
+        ];
+        const lines = [
+            headers.map(escapeCsvCell).join(","),
+            ...filteredEnrollments.map((item) =>
+                [
+                    formatDateTime(item.createdAt),
+                    item.fullName,
+                    item.phone,
+                    item.email,
+                    item.company || "Cá nhân",
+                    item.attendees,
+                    item.course.title,
+                    item.note || "",
+                    STATUS_STYLE_MAP[item.status]?.label || item.status,
+                ]
+                    .map(escapeCsvCell)
+                    .join(",")
+            ),
+        ];
+        const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `webcare-hoc-vien-dang-ky-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toastSuccess(`Đã xuất ${filteredEnrollments.length} dòng ra tệp CSV.`);
+    };
 
     const handleStatusChange = async (id: string, nextStatus: string) => {
         try {
             setLoadingId(id);
             await updateEnrollmentStatus(id, nextStatus);
-            toastSuccess("Cập nhật trạng thái đăng ký thành công!");
+            toastSuccess("Đã cập nhật trạng thái đăng ký.");
             router.refresh();
         } catch (e) {
             toastError(e instanceof Error ? e.message : "Lỗi cập nhật trạng thái!");
@@ -91,7 +152,7 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
     const handleDelete = async (id: string, fullName: string) => {
         const result = await confirmDelete(
             "Xóa đơn đăng ký học viên?",
-            `Bạn có chắc muốn xóa đăng ký của học viên "${fullName}"? Hành động này không thể hoàn tác.`
+            `Bạn có chắc muốn xóa đơn đăng ký của "${fullName}"? Hành động này không thể hoàn tác.`
         );
 
         if (!result.isConfirmed) return;
@@ -99,7 +160,7 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
         try {
             setLoadingId(id);
             await deleteEnrollment(id);
-            toastSuccess("Đã xóa đơn đăng ký thành công!");
+            toastSuccess("Đã xóa đơn đăng ký thành công.");
             router.refresh();
         } catch (e) {
             toastError(e instanceof Error ? e.message : "Lỗi xóa đơn đăng ký!");
@@ -118,32 +179,36 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
 
     return (
         <div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "18px" }}>
-                {filterTabs.map((tab) => {
-                    const isActive = statusFilter === tab.key;
-                    return (
+            <div className="admin-toolbar">
+                <div className="admin-filter-group">
+                    {filterTabs.map((tab) => (
                         <button
                             key={tab.key}
                             type="button"
                             onClick={() => setStatusFilter(tab.key)}
-                            className={`admin-btn ${isActive ? "btn-success" : "btn-outline"}`}
-                            style={{ padding: "6px 12px", fontSize: "0.85rem", borderRadius: "6px" }}
+                            className={`admin-filter-tab ${statusFilter === tab.key ? "is-active" : ""}`}
                         >
-                            {tab.label}
-                            <span
-                                style={{
-                                    padding: "1px 6px",
-                                    borderRadius: "4px",
-                                    fontSize: "0.75rem",
-                                    background: isActive ? "rgba(255,255,255,0.22)" : "#f1f5f9",
-                                    color: isActive ? "#ffffff" : "#475569",
-                                }}
-                            >
-                                {filterCounts[tab.key]}
-                            </span>
+                            <span>{tab.label}</span>
+                            <span className="admin-filter-count">{filterCounts[tab.key]}</span>
                         </button>
-                    );
-                })}
+                    ))}
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <div className="admin-search-box">
+                        <i className="ph ph-magnifying-glass"></i>
+                        <input
+                            type="search"
+                            className="admin-input"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Tìm học viên, SĐT, công ty, khóa học..."
+                        />
+                    </div>
+                    <button type="button" onClick={handleExportCsv} className="admin-btn btn-outline btn-sm">
+                        <i className="ph ph-download-simple"></i> Xuất CSV
+                    </button>
+                </div>
             </div>
 
             <div className="admin-table-container">
@@ -156,7 +221,7 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                             <th>Khóa học</th>
                             <th>Ghi chú</th>
                             <th style={{ width: "165px" }}>Trạng thái</th>
-                            <th style={{ width: "76px", textAlign: "right" }}>Xóa</th>
+                            <th style={{ width: "70px", textAlign: "right" }}>Xóa</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -166,14 +231,14 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
 
                             return (
                                 <tr key={item.id}>
-                                    <td style={{ fontSize: "0.84rem", color: "#475569", whiteSpace: "nowrap" }}>
+                                    <td style={{ fontSize: "0.82rem", color: "#64748b", whiteSpace: "nowrap" }}>
                                         {formatDateTime(item.createdAt)}
                                     </td>
                                     <td>
                                         <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: "3px" }}>
                                             {item.fullName}
                                         </div>
-                                        <div style={{ fontSize: "0.84rem", display: "flex", flexDirection: "column", gap: "2px" }}>
+                                        <div style={{ fontSize: "0.82rem", display: "flex", flexDirection: "column", gap: "2px" }}>
                                             <a href={`tel:${item.phone}`} style={{ color: "#059669", fontWeight: 600, textDecoration: "none" }}>
                                                 <i className="ph ph-phone"></i> {item.phone}
                                             </a>
@@ -186,19 +251,7 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                                         <div style={{ fontWeight: 600, color: "#0f172a", marginBottom: "4px" }}>
                                             {item.company || "Học viên cá nhân"}
                                         </div>
-                                        <span
-                                            style={{
-                                                display: "inline-flex",
-                                                alignItems: "center",
-                                                gap: "4px",
-                                                padding: "2px 8px",
-                                                borderRadius: "4px",
-                                                background: "#f1f5f9",
-                                                color: "#334155",
-                                                fontSize: "0.78rem",
-                                                fontWeight: 600,
-                                            }}
-                                        >
+                                        <span className="admin-badge badge-neutral">
                                             <i className="ph ph-users"></i> {item.attendees} học viên
                                         </span>
                                     </td>
@@ -213,7 +266,7 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                                             <i className="ph ph-arrow-square-out" style={{ color: "#059669", fontSize: "14px", flexShrink: 0 }}></i>
                                         </Link>
                                     </td>
-                                    <td style={{ maxWidth: "220px", fontSize: "0.86rem", color: "#475569", lineHeight: 1.5 }}>
+                                    <td style={{ maxWidth: "220px", fontSize: "0.85rem", color: "#475569", lineHeight: 1.5 }}>
                                         {item.note ? item.note : <span style={{ color: "#94a3b8" }}>—</span>}
                                     </td>
                                     <td>
@@ -224,9 +277,8 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                                             className="admin-input"
                                             style={{
                                                 padding: "6px 10px",
-                                                fontSize: "0.85rem",
+                                                fontSize: "0.82rem",
                                                 fontWeight: 700,
-                                                borderRadius: "6px",
                                                 backgroundColor: statusStyle.bg,
                                                 color: statusStyle.color,
                                                 borderColor: statusStyle.border,
@@ -243,11 +295,11 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                                     <td style={{ textAlign: "right" }}>
                                         <button
                                             type="button"
-                                            className="admin-btn btn-danger"
-                                            style={{ padding: "6px 10px" }}
+                                            className="admin-btn btn-danger admin-icon-btn"
                                             disabled={isBusy}
                                             onClick={() => handleDelete(item.id, item.fullName)}
                                             title="Xóa đăng ký"
+                                            aria-label="Xóa đăng ký"
                                         >
                                             <i className={isBusy ? "ph ph-spinner ph-spin" : "ph ph-trash"}></i>
                                         </button>
@@ -257,8 +309,11 @@ export default function EnrollmentTableAction({ enrollments }: { enrollments: En
                         })}
                         {filteredEnrollments.length === 0 && (
                             <tr>
-                                <td colSpan={7} style={{ textAlign: "center", padding: "40px 20px", color: "#64748b" }}>
-                                    Không có đơn đăng ký nào phù hợp với bộ lọc hiện tại.
+                                <td colSpan={7}>
+                                    <div className="admin-empty-state">
+                                        <i className="ph ph-user-check"></i>
+                                        Không có đơn đăng ký nào phù hợp với bộ lọc hiện tại.
+                                    </div>
                                 </td>
                             </tr>
                         )}

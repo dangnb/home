@@ -29,6 +29,35 @@ interface HeroProps {
 
 export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [mount3D, setMount3D] = useState(false);
+
+  // Trì hoãn tải Three.js WebGL cho đến khi trình duyệt vẽ xong LCP & rảnh luồng chính
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let cancelled = false;
+    const activate = () => {
+      if (!cancelled) setMount3D(true);
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === "function") {
+      const idleId = win.requestIdleCallback(activate, { timeout: 350 });
+      return () => {
+        cancelled = true;
+        win.cancelIdleCallback?.(idleId);
+      };
+    }
+
+    const timer = window.setTimeout(activate, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const isVi = lang === "vi";
   const fallback = (viText: string, enText: string) => isVi ? viText : enText;
@@ -113,42 +142,58 @@ export default function Hero({ settings, slides: dbSlides, lang }: HeroProps) {
 
   return (
     <section className="hero-slider-section">
-      {slides.map((slide, index) => (
-        <div key={index} className={`hero-slide ${index === currentSlide ? "active" : ""}`}>
-          <div className="hero-slider-overlay"></div>
-          <div className="hero-bg-div">
-            <Image
-              src={slide.bgImage}
-              alt="Hero background"
-              fill
-              priority={index === 0}
-              style={{ objectFit: "cover" }}
-              sizes="100vw"
-            />
-          </div>
-          <div className="container hero-slider-content hero-grid-content">
-            {slide.subtitle && (
-              <div className="hero-eyebrow">
-                <span className="hero-eyebrow-line" aria-hidden="true" />
-                <span>{slide.subtitle}</span>
+      {slides.map((slide, index) => {
+        const isFirst = index === 0;
+        const isActive = index === currentSlide;
+        const isNext = index === (currentSlide + 1) % slides.length;
+        const shouldLoadBg = isFirst || isActive || isNext;
+
+        return (
+          <div key={index} className={`hero-slide ${isActive ? "active" : ""}`}>
+            <div className="hero-slider-overlay"></div>
+            <div className="hero-bg-div">
+              {shouldLoadBg && (
+                <Image
+                  src={slide.bgImage}
+                  alt={slide.title || "Hero background"}
+                  fill
+                  priority={isFirst}
+                  fetchPriority={isFirst ? "high" : "low"}
+                  loading={isFirst ? "eager" : "lazy"}
+                  quality={isFirst ? 82 : 75}
+                  style={{ objectFit: "cover" }}
+                  sizes="100vw"
+                />
+              )}
+            </div>
+            <div className="container hero-slider-content hero-grid-content">
+              {slide.subtitle && (
+                <div className="hero-eyebrow">
+                  <span className="hero-eyebrow-line" aria-hidden="true" />
+                  <span>{slide.subtitle}</span>
+                </div>
+              )}
+              {isFirst ? (
+                <h1 className="hero-slider-title">{slide.title}</h1>
+              ) : (
+                <h2 className="hero-slider-title">{slide.title}</h2>
+              )}
+              <p className="hero-slider-desc">{slide.desc}</p>
+              <div className="hero-slider-buttons">
+                <Link href={slide.linkUrl || `/${lang}#services`} className="btn btn-primary">
+                  {exploreText} <i className="ph ph-arrow-right"></i>
+                </Link>
+                <Link href={`/${lang}/lien-he`} className="btn btn-outline">
+                  {contactText}
+                </Link>
               </div>
-            )}
-            <h1 className="hero-slider-title">{slide.title}</h1>
-            <p className="hero-slider-desc">{slide.desc}</p>
-            <div className="hero-slider-buttons">
-              <Link href={slide.linkUrl || `/${lang}#services`} className="btn btn-primary">
-                {exploreText} <i className="ph ph-arrow-right"></i>
-              </Link>
-              <Link href={`/${lang}/lien-he`} className="btn btn-outline">
-                {contactText}
-              </Link>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
 
       <div className="hero-3d-layer" aria-hidden="true">
-        <Hero3DScene />
+        {mount3D && <Hero3DScene />}
       </div>
 
       {/* Slider Controls */}

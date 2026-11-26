@@ -4,6 +4,7 @@ import React, { useRef, useMemo, useCallback } from "react";
 import dynamic from "next/dynamic";
 import "react-quill-new/dist/quill.snow.css";
 import { uploadEditorImage } from "@/app/admin/actions";
+import { toastError } from "@/lib/swalTheme";
 
 interface QuillEditorInstance {
     getSelection: (focus?: boolean) => { index: number } | null;
@@ -74,9 +75,17 @@ interface RichTextEditorProps {
     placeholder?: string;
     label?: string;
     name?: string;
+    minHeight?: string;
 }
 
-export default function RichTextEditor({ value, onChange, placeholder, label, name }: RichTextEditorProps) {
+export default function RichTextEditor({
+    value,
+    onChange,
+    placeholder,
+    label,
+    name,
+    minHeight = "220px",
+}: RichTextEditorProps) {
     const quillRef = useRef<QuillWrapperRef | null>(null);
 
     const imageHandler = useCallback(() => {
@@ -103,11 +112,11 @@ export default function RichTextEditor({ value, onChange, placeholder, label, na
                             quill.insertEmbed(range?.index || 0, "image", res.url);
                         }
                     } else {
-                        alert("Lỗi khi tải ảnh lên!");
+                        toastError("Lỗi khi tải ảnh lên!");
                     }
                 } catch (error) {
                     console.error("Upload error:", error);
-                    alert("Đã xảy ra lỗi khi tải ảnh.");
+                    toastError(error instanceof Error ? error.message : "Đã xảy ra lỗi khi tải ảnh.");
                 }
             }
         };
@@ -130,11 +139,11 @@ export default function RichTextEditor({ value, onChange, placeholder, label, na
                         quill.insertEmbed(range?.index || 0, "image", res.url);
                     }
                 } else {
-                    alert("Lỗi khi tải ảnh copy/paste lên!");
+                    toastError("Lỗi khi tải ảnh copy/paste lên!");
                 }
             } catch (error) {
                 console.error("Upload error:", error);
-                alert("Đã xảy ra lỗi khi tải ảnh copy/paste.");
+                toastError(error instanceof Error ? error.message : "Đã xảy ra lỗi khi tải ảnh copy/paste.");
             }
         };
         upload();
@@ -167,7 +176,7 @@ export default function RichTextEditor({ value, onChange, placeholder, label, na
     return (
         <div className="admin-form-group" style={{ marginBottom: "20px" }}>
             {label && <label className="admin-label">{label}</label>}
-            <div style={{ backgroundColor: "#fff" }}>
+            <div className="admin-editor-shell" style={{ "--ql-min-height": minHeight } as React.CSSProperties}>
                 <ReactQuill
                     ref={quillRef}
                     theme="snow"
@@ -175,19 +184,24 @@ export default function RichTextEditor({ value, onChange, placeholder, label, na
                     onChange={onChange}
                     placeholder={placeholder}
                     modules={modules}
-                    style={{ minHeight: "200px" }}
                 />
                 {name && <input type="hidden" name={name} value={value || ""} />}
             </div>
             <style jsx global>{`
-                .ql-editor {
-                    min-height: 200px;
-                    font-size: 1rem;
-                    line-height: 1.6;
+                .admin-editor-shell .ql-editor {
+                    min-height: var(--ql-min-height, 220px);
+                    font-size: 0.96rem;
+                    line-height: 1.7;
+                    color: #0f172a;
                 }
-                .ql-editor img {
+                .admin-editor-shell .ql-editor.ql-blank::before {
+                    color: #94a3b8;
+                    font-style: normal;
+                }
+                .admin-editor-shell .ql-editor img {
                     max-width: 100%;
                     height: auto;
+                    border-radius: 6px;
                 }
             `}</style>
         </div>

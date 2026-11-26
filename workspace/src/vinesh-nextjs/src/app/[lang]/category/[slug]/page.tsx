@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { Metadata } from 'next';
 import { notFound } from "next/navigation";
+import { buildAlternates, buildBreadcrumbJsonLd, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 
 const defaultCategories = [
     {
@@ -84,7 +85,10 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string, slug: string }> }): Promise<Metadata> {
     const { lang, slug } = await params;
-    const category = await getCategoryBySlug(slug);
+    const [category, activeLangs] = await Promise.all([
+        getCategoryBySlug(slug),
+        getActiveLanguages(),
+    ]);
 
     let title = slug.replace(/-/g, ' ');
     title = title.charAt(0).toUpperCase() + title.slice(1);
@@ -106,14 +110,30 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
         title = lang === 'vi' ? found.titleVi : found.titleEn;
     }
 
+    const isVi = lang === "vi";
+    const description = isVi
+        ? `Khám phá chuyên mục ${title} với các dịch vụ kỹ thuật, kiểm định an toàn và giải pháp doanh nghiệp tiêu chuẩn quốc gia tại WebCare.`
+        : `Explore ${title} services, technical inspections, and certified enterprise solutions by WebCare.`;
+    const alternates = buildAlternates(lang, `/category/${slug}`, activeLangs.map((l) => l.code));
+
     return {
         title,
-        description: `Danh mục ${title} - Cập nhật tất cả các thông tin và dịch vụ mới nhất tại WebCare ${lang.toUpperCase()}.`,
+        description,
+        alternates,
         openGraph: {
-            title: `${title} - WebCare`,
-            url: `/${lang}/category/${slug}`,
+            title: `${title} | WebCare`,
+            description,
+            url: alternates.canonical as string,
+            locale: getOgLocale(lang),
             type: 'website',
-        }
+            images: [{ url: toAbsoluteUrl("/assets/hero.png"), width: 1200, height: 630, alt: title }],
+        },
+        twitter: {
+            card: "summary_large_image",
+            title: `${title} | WebCare`,
+            description,
+            images: [toAbsoluteUrl("/assets/hero.png")],
+        },
     };
 }
 
@@ -329,8 +349,14 @@ export default async function CategoryPage({ params }: { params: Promise<{ lang:
 
     const finalServices = (sanitizedDbServices && sanitizedDbServices.length > 0) ? sanitizedDbServices : fallbackCategoryServices;
 
+    const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+        { name: fallback("Trang chủ", "Home"), path: `/${lang}` },
+        { name: categoryTitle, path: `/${lang}/category/${slug}` },
+    ]);
+
     return (
         <main>
+            <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
             {/* Minimal Inner Hero */}
             <div style={{
                 paddingTop: "170px",

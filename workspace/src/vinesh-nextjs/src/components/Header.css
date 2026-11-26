@@ -423,26 +423,54 @@
 }
 
 .main-menu > li:hover > a i,
-.main-menu > li:hover > .overflow-menu-trigger i {
+.main-menu > li:focus-within > a i,
+.main-menu > li.submenu-open > a i,
+.main-menu > li:hover > .overflow-menu-trigger i,
+.main-menu > li:focus-within > .overflow-menu-trigger i,
+.main-menu > li.submenu-open > .overflow-menu-trigger i {
   transform: rotate(180deg);
+}
+
+/* Invisible hover bridge on parent <li> so moving pointer down into .sub-menu never loses :hover */
+.main-menu > li.has-submenu::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: -10px;
+  right: -10px;
+  height: 16px;
+  display: none;
+  z-index: 9998;
+}
+
+.main-menu > li.has-submenu:hover::after,
+.main-menu > li.has-submenu:focus-within::after,
+.main-menu > li.has-submenu.submenu-open::after {
+  display: block;
 }
 
 /* Dropdown Sub-menu */
 .main-menu .sub-menu {
-  display: none;
   position: absolute;
-  top: 100%;
+  top: calc(100% + 6px);
   left: 0;
   background-color: #ffffff;
-  min-width: 220px;
-  box-shadow: 0 16px 35px -5px rgba(0, 0, 0, 0.2);
+  min-width: 240px;
+  max-width: 320px;
+  max-height: 70vh;
+  overflow-y: auto;
+  box-shadow: 0 18px 40px -8px rgba(9, 14, 23, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.06);
   border-radius: 8px;
   border: 1px solid #e2e8f0;
-  padding: 8px;
-  margin: 6px 0 0 0;
+  padding: 6px;
+  margin: 0;
   z-index: 9999;
   list-style: none;
-  animation: fadeInSlide 0.25s ease-out;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(6px);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0.14s;
 }
 
 .main-menu .sub-menu.sub-menu-right {
@@ -450,19 +478,14 @@
   right: 0;
 }
 
-@keyframes fadeInSlide {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.main-menu li:hover .sub-menu {
-  display: block;
+.main-menu > li:hover > .sub-menu,
+.main-menu > li:focus-within > .sub-menu,
+.main-menu > li.submenu-open > .sub-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+  transition: opacity 0.16s ease, transform 0.16s ease, visibility 0s linear 0s;
 }
 
 .main-menu .sub-menu li {
@@ -476,15 +499,17 @@
 
 .main-menu .sub-menu a {
   color: #334155;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  padding: 9px 13px;
+  line-height: 1.4;
+  padding: 9px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   border-radius: 5px;
-  white-space: nowrap;
-  transition: color 0.15s;
+  white-space: normal;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 .main-menu .sub-menu a:hover {

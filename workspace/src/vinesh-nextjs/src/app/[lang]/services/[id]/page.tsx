@@ -8,6 +8,7 @@ import {
   sanitizeServiceImageUrl,
 } from "@/lib/queries";
 import { stripHtml, sanitizeHtml } from "@/lib/utils";
+import { buildAlternates, buildBreadcrumbJsonLd, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import ReadingProgressBar from "@/components/ui/ReadingProgressBar";
 import Image from "next/image";
 import Link from "next/link";
@@ -128,14 +129,19 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
   const { lang, id } = await params;
   const isVi = lang === "vi";
 
-  const service = await getServiceById(id);
+  const [service, activeLangs] = await Promise.all([
+    getServiceById(id),
+    getActiveLanguages(),
+  ]);
 
   let title = "Chi tiết Dịch vụ";
   let description = "Dịch vụ kỹ thuật chuyên nghiệp, kiểm định an toàn và quan trắc môi trường toàn diện của WebCare.";
+  let imageUrl = "/assets/hero.png";
 
   if (service) {
     title = service.title;
     description = stripHtml(service.description).slice(0, 160) || description;
+    imageUrl = sanitizeServiceImageUrl(service.imageUrl);
     if (!isVi && service.translations) {
       try {
         const t = JSON.parse(service.translations);
@@ -150,16 +156,30 @@ export async function generateMetadata({ params }: { params: Promise<{ lang: str
     }
     title = isVi ? demo.title : (JSON.parse(demo.translations).en?.title || demo.title);
     description = isVi ? demo.description : (JSON.parse(demo.translations).en?.description || demo.description);
+    imageUrl = sanitizeServiceImageUrl(demo.imageUrl);
   }
+
+  const alternates = buildAlternates(lang, `/services/${id}`, activeLangs.map((l) => l.code));
+  const absImg = toAbsoluteUrl(imageUrl);
 
   return {
     title,
     description,
+    alternates,
     openGraph: {
-      title: `${title} - WebCare`,
+      title: `${title} | WebCare`,
       description,
+      url: alternates.canonical as string,
+      locale: getOgLocale(lang),
       type: "article",
-    }
+      images: [{ url: absImg, width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | WebCare`,
+      description,
+      images: [absImg],
+    },
   };
 }
 
@@ -280,8 +300,34 @@ export default async function ServiceDetailPage({ params }: { params: Promise<{ 
   // Related services list
   const relatedList = dbRelated.length > 0 ? dbRelated : defaultServices.filter(s => s.id !== serviceData?.id).slice(0, 3);
 
+  const serviceJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": serviceData.title,
+    "description": stripHtml(serviceData.description).slice(0, 260),
+    "image": toAbsoluteUrl(serviceData.imageUrl),
+    "serviceType": serviceData.categoryTitle,
+    "provider": {
+      "@type": "Organization",
+      "name": settings.siteName || "WebCare",
+      "telephone": phone,
+    },
+    "areaServed": {
+      "@type": "Country",
+      "name": "Vietnam",
+    },
+  };
+
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: fallback("Trang chủ", "Home"), path: `/${lang}` },
+    { name: serviceData.categoryTitle, path: `/${lang}/category/${serviceData.categorySlug}` },
+    { name: serviceData.title, path: `/${lang}/services/${serviceData.id}` },
+  ]);
+
   return (
     <main className="service-detail-wrapper">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(serviceJsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <ReadingProgressBar />
       {/* HERO & BREADCRUMB SECTION */}
       <section className="service-detail-hero">

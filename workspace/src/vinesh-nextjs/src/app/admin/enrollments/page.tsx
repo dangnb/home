@@ -37,9 +37,9 @@ export default async function AdminEnrollmentsPage() {
     return (
         <div className="admin-container-large">
             <div className="admin-page-header">
-                <div>
+                <div className="admin-page-header-left">
                     <h1 className="admin-page-title">Quản lý Học viên Đăng ký</h1>
-                    <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: "0.9rem" }}>
+                    <p className="admin-page-subtitle">
                         Theo dõi, liên hệ tư vấn và cập nhật trạng thái ghi danh các khóa học.
                     </p>
                 </div>
@@ -48,52 +48,44 @@ export default async function AdminEnrollmentsPage() {
                 </Link>
             </div>
 
-            <div className="admin-stat-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "16px", marginBottom: "22px" }}>
+            <div className="admin-stat-grid">
                 <div className="admin-stat-card">
-                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(245, 158, 11, 0.14)", color: "#d97706" }}>
-                        <i className="ph ph-bell-ringing"></i>
+                    <div className="admin-stat-icon tone-amber">
+                        <i className="ph-fill ph-bell-ringing"></i>
                     </div>
-                    <div>
-                        <h3 style={{ margin: 0, fontSize: "0.82rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                            Mới đăng ký
-                        </h3>
-                        <p style={{ margin: "4px 0 0", fontSize: "1.65rem", fontWeight: 700, color: "#0f172a" }}>{counts.NEW}</p>
+                    <div className="admin-stat-info">
+                        <h3 className="admin-stat-label">Mới đăng ký</h3>
+                        <p className="admin-stat-value">{counts.NEW}</p>
                     </div>
                 </div>
 
                 <div className="admin-stat-card">
-                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(59, 130, 246, 0.12)", color: "#2563eb" }}>
-                        <i className="ph ph-phone-call"></i>
+                    <div className="admin-stat-icon tone-info">
+                        <i className="ph-fill ph-phone-call"></i>
                     </div>
-                    <div>
-                        <h3 style={{ margin: 0, fontSize: "0.82rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                            Đã liên hệ
-                        </h3>
-                        <p style={{ margin: "4px 0 0", fontSize: "1.65rem", fontWeight: 700, color: "#0f172a" }}>{counts.CONTACTED}</p>
+                    <div className="admin-stat-info">
+                        <h3 className="admin-stat-label">Đã liên hệ</h3>
+                        <p className="admin-stat-value">{counts.CONTACTED}</p>
                     </div>
                 </div>
 
                 <div className="admin-stat-card">
-                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(16, 185, 129, 0.12)", color: "#059669" }}>
-                        <i className="ph ph-check-circle"></i>
+                    <div className="admin-stat-icon tone-emerald">
+                        <i className="ph-fill ph-check-circle"></i>
                     </div>
-                    <div>
-                        <h3 style={{ margin: 0, fontSize: "0.82rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                            Đã xác nhận
-                        </h3>
-                        <p style={{ margin: "4px 0 0", fontSize: "1.65rem", fontWeight: 700, color: "#0f172a" }}>{counts.CONFIRMED}</p>
+                    <div className="admin-stat-info">
+                        <h3 className="admin-stat-label">Đã xác nhận</h3>
+                        <p className="admin-stat-value">{counts.CONFIRMED}</p>
                     </div>
                 </div>
 
                 <div className="admin-stat-card">
-                    <div className="admin-stat-icon" style={{ backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#dc2626" }}>
-                        <i className="ph ph-x-circle"></i>
+                    <div className="admin-stat-icon tone-danger">
+                        <i className="ph-fill ph-x-circle"></i>
                     </div>
-                    <div>
-                        <h3 style={{ margin: 0, fontSize: "0.82rem", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                            Đã hủy
-                        </h3>
-                        <p style={{ margin: "4px 0 0", fontSize: "1.65rem", fontWeight: 700, color: "#0f172a" }}>{counts.CANCELLED}</p>
+                    <div className="admin-stat-info">
+                        <h3 className="admin-stat-label">Đã hủy</h3>
+                        <p className="admin-stat-value">{counts.CANCELLED}</p>
                     </div>
                 </div>
             </div>

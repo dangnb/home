@@ -3,11 +3,14 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import "./login.css";
 
 export default function LoginPage() {
     const router = useRouter();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
 
@@ -23,7 +26,7 @@ export default function LoginPage() {
         });
 
         if (res?.error) {
-            setError("Sai thông tin đăng nhập!");
+            setError("Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.");
             setLoading(false);
             return;
         }
@@ -51,58 +54,91 @@ export default function LoginPage() {
     };
 
     return (
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh", backgroundColor: "#f1f5f9" }}>
-            <div style={{ backgroundColor: "#fff", padding: "40px", borderRadius: "8px", boxShadow: "0 4px 6px rgba(0,0,0,0.1)", width: "100%", maxWidth: "400px" }}>
-                <h1 style={{ fontSize: "1.8rem", fontWeight: "bold", textAlign: "center", marginBottom: "30px", color: "#1e293b" }}>
-                    Đăng nhập hệ thống
-                </h1>
-
-                {error && <div style={{ color: "red", marginBottom: "15px", textAlign: "center" }}>{error}</div>}
-
-                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        <label style={{ fontWeight: "bold", color: "#475569" }}>Email</label>
-                        <input
-                            type="email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                            style={{ padding: "12px", border: "1px solid #cbd5e1", borderRadius: "5px" }}
-                        />
+        <div className="admin-login-page">
+            <div className="admin-login-shell">
+                <div className="admin-login-card">
+                    <div className="admin-login-header">
+                        <div className="admin-login-mark">W</div>
+                        <h1 className="admin-login-title">WebCare Admin Portal</h1>
+                        <p className="admin-login-subtitle">Đăng nhập vào hệ thống quản trị nội dung &amp; đào tạo</p>
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        <label style={{ fontWeight: "bold", color: "#475569" }}>Password</label>
-                        <input
-                            type="password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                            style={{ padding: "12px", border: "1px solid #cbd5e1", borderRadius: "5px" }}
-                        />
-                    </div>
+                    {error && (
+                        <div className="admin-login-alert" role="alert">
+                            <i className="ph-fill ph-warning-circle"></i>
+                            <span>{error}</span>
+                        </div>
+                    )}
 
-                    <button
-                        type="submit"
-                        disabled={loading}
-                        style={{
-                            marginTop: "10px",
-                            padding: "12px",
-                            backgroundColor: "#2563eb",
-                            color: "#fff",
-                            border: "none",
-                            borderRadius: "5px",
-                            cursor: loading ? "not-allowed" : "pointer",
-                            fontWeight: "bold",
-                            fontSize: "1.1rem"
-                        }}
-                    >
-                        {loading
-                            ? <><span className="btn-spinner"></span> Đang xử lý...</>
-                            : "Đăng nhập ngay"
-                        }
-                    </button>
-                </form>
+                    <form onSubmit={handleSubmit} className="admin-login-form">
+                        <div className="admin-login-field">
+                            <label htmlFor="login-email" className="admin-login-label">
+                                Email quản trị
+                            </label>
+                            <div className="admin-login-input-wrap">
+                                <i className="ph ph-envelope-simple admin-login-input-icon"></i>
+                                <input
+                                    id="login-email"
+                                    type="email"
+                                    className="admin-login-input"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
+                                    placeholder="admin@company.com"
+                                    autoComplete="email"
+                                    required
+                                />
+                            </div>
+                        </div>
+
+                        <div className="admin-login-field">
+                            <label htmlFor="login-password" className="admin-login-label">
+                                Mật khẩu
+                            </label>
+                            <div className="admin-login-input-wrap">
+                                <i className="ph ph-lock-simple admin-login-input-icon"></i>
+                                <input
+                                    id="login-password"
+                                    type={showPassword ? "text" : "password"}
+                                    className="admin-login-input has-toggle"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
+                                    placeholder="Nhập mật khẩu của bạn"
+                                    autoComplete="current-password"
+                                    required
+                                />
+                                <button
+                                    type="button"
+                                    className="admin-login-toggle-pw"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                                >
+                                    <i className={showPassword ? "ph ph-eye-slash" : "ph ph-eye"}></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" disabled={loading} className="admin-login-submit">
+                            {loading ? (
+                                <>
+                                    <i className="ph ph-spinner ph-spin"></i>
+                                    <span>Đang xác thực...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <i className="ph ph-sign-in"></i>
+                                    <span>Đăng nhập Hệ thống</span>
+                                </>
+                            )}
+                        </button>
+                    </form>
+
+                    <div className="admin-login-footer">
+                        <Link href="/vi" className="admin-login-back">
+                            <i className="ph ph-arrow-left"></i> Về trang chủ
+                        </Link>
+                        <span>Bảo mật bởi NextAuth</span>
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -53,13 +53,13 @@ export const ConfirmDialog = Swal.mixin({
 });
 
 // ⚠️ Confirm xóa (nguy hiểm — đỏ)
-export const confirmDelete = (title = "Xóa mục này?", text = "Hành động này không thể hoàn tác!") => {
+export const confirmDelete = (title = "Xác nhận xóa?", text = "Hành động này không thể hoàn tác!") => {
     return ConfirmDialog.fire({
         title,
         text,
         icon: "warning",
-        confirmButtonText: '<i class="ph ph-trash"></i> Xóa luôn',
-        cancelButtonText: '<i class="ph ph-arrow-left"></i> Giữ lại',
+        confirmButtonText: '<i class="ph ph-trash"></i> Xác nhận xóa',
+        cancelButtonText: '<i class="ph ph-x"></i> Hủy bỏ',
         customClass: {
             popup: "swal-popup-custom",
             title: "swal-title-custom",

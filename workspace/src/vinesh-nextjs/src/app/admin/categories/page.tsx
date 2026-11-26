@@ -1,74 +1,81 @@
 import prisma from "@/lib/prisma";
 import Link from "next/link";
-import { deleteCategory } from "../actions";
-import DeleteButton from "../services/DeleteButton";
+import { getTranslation } from "@/lib/utils";
+import CategoriesTableClient, { CategoryRowItem } from "./CategoriesTableClient";
 
 export default async function CategoriesPage() {
-    const categories = await prisma.category.findMany({ orderBy: { order: "asc" } }).catch(() => []);
-    const languages = await prisma.language.findMany().catch(() => []);
-    const vi = languages.find(l => l.isDefault)?.code || "vi";
+    const [rawCategories, languages] = await Promise.all([
+        prisma.category
+            .findMany({
+                orderBy: { order: "asc" },
+                include: {
+                    parent: { select: { id: true, slug: true, translations: true } },
+                    _count: { select: { services: true } },
+                },
+            })
+            .catch(() => []),
+        prisma.language.findMany().catch(() => []),
+    ]);
+    const defaultCode = languages.find((l) => l.isDefault)?.code || "vi";
+
+    // Build ordered hierarchical list (parent followed immediately by its children)
+    type RawCat = (typeof rawCategories)[number];
+    const byId = new Map<string, RawCat>(rawCategories.map((c) => [c.id, c]));
+    const childrenMap = new Map<string, RawCat[]>();
+    const roots: RawCat[] = [];
+
+    for (const cat of rawCategories) {
+        if (cat.parentId && byId.has(cat.parentId)) {
+            const list = childrenMap.get(cat.parentId) ?? [];
+            list.push(cat);
+            childrenMap.set(cat.parentId, list);
+        } else {
+            roots.push(cat);
+        }
+    }
+
+    const orderedRows: CategoryRowItem[] = [];
+    const visited = new Set<string>();
+    const pushNode = (cat: RawCat, depth: number) => {
+        if (visited.has(cat.id)) return;
+        visited.add(cat.id);
+        orderedRows.push({
+            id: cat.id,
+            slug: cat.slug,
+            title: getTranslation(cat.translations, defaultCode, "title") || cat.slug,
+            order: cat.order,
+            isActive: cat.isActive,
+            isMenu: cat.isMenu,
+            parentId: cat.parentId,
+            parentTitle: cat.parent
+                ? getTranslation(cat.parent.translations, defaultCode, "title") || cat.parent.slug
+                : null,
+            serviceCount: cat._count.services,
+            depth,
+        });
+        const kids = childrenMap.get(cat.id) ?? [];
+        kids.forEach((child) => pushNode(child, depth + 1));
+    };
+
+    roots.forEach((root) => pushNode(root, 0));
+    rawCategories.forEach((c) => pushNode(c, 0));
 
     return (
         <div className="admin-container-large">
             <div className="admin-page-header">
-                <h1 className="admin-page-title">Quản lý Danh mục Bài viết</h1>
+                <div className="admin-page-header-left">
+                    <h1 className="admin-page-title">Quản lý Danh mục</h1>
+                    <p className="admin-page-subtitle">
+                        Tổ chức cấu trúc chuyên mục cha–con và bật/tắt nhanh mục hiển thị trên thanh điều hướng Header.
+                    </p>
+                </div>
                 <Link href="/admin/categories/new" className="admin-btn btn-primary">
                     <i className="ph ph-plus-circle"></i> Thêm Danh mục
                 </Link>
             </div>
 
-            <div className="admin-card">
-                <div className="admin-table-container">
-                    <table className="admin-table">
-                        <thead>
-                            <tr>
-                                <th style={{ width: "80px" }}>STT</th>
-                                <th>Tên Danh mục</th>
-                                <th>Slug (URL)</th>
-                                <th>Trạng thái</th>
-                                <th style={{ width: "120px" }}>Hành động</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {categories.map(cat => {
-                                const delAction = deleteCategory.bind(null, cat.id);
-                                let title = cat.slug;
-                                try {
-                                    const trans = JSON.parse(cat.translations || "{}");
-                                    if (trans[vi]?.title) title = trans[vi].title;
-                                } catch (_e) { }
-
-                                return (
-                                    <tr key={cat.id}>
-                                        <td>
-                                            <span style={{ background: "#f1f5f9", padding: "4px 8px", borderRadius: "4px", fontWeight: "600" }}>
-                                                {cat.order}
-                                            </span>
-                                        </td>
-                                        <td><strong>{title}</strong></td>
-                                        <td><code>{cat.slug}</code></td>
-                                        <td>
-                                            {cat.isActive ? <span className="seo-good">Hoạt động</span> : <span className="seo-bad">Đã Tắt</span>}
-                                        </td>
-                                        <td>
-                                            <div className="td-actions">
-                                                <Link href={`/admin/categories/${cat.id}`} className="admin-btn btn-outline" style={{ padding: "6px 12px" }}>
-                                                    <i className="ph ph-pencil-simple"></i>
-                                                </Link>
-                                                <DeleteButton action={delAction} />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                )
-                            })}
-                            {categories.length === 0 && (
-                                <tr>
-                                    <td colSpan={5} style={{ textAlign: "center", padding: "40px", color: "#64748b" }}>Chưa có danh mục nào trong hệ thống.</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
+            <div className="admin-card admin-card-flush">
+                <CategoriesTableClient categories={orderedRows} />
             </div>
         </div>
     );

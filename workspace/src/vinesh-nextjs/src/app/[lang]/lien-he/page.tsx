@@ -4,15 +4,38 @@ import ContactForm from "@/components/ContactForm";
 import TiltCard3D from "@/components/ui/TiltCard3D";
 import RevealOnScroll from "@/components/ui/RevealOnScroll";
 import { getActiveLanguages, getSettingsMap } from "@/lib/queries";
+import { buildAlternates, buildBreadcrumbJsonLd, getOgLocale, safeJsonLd, toAbsoluteUrl } from "@/lib/seo";
 import Link from "next/link";
 import { Metadata } from "next";
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang } = await params;
-  const title = lang === "vi" ? "Liên hệ" : "Contact";
+  const activeLangs = await getActiveLanguages();
+  const isVi = lang === "vi";
+  const title = isVi ? "Liên hệ tư vấn" : "Contact Us";
+  const description = isVi
+    ? "Liên hệ đội ngũ chuyên gia WebCare để nhận tư vấn và báo giá nhanh dịch vụ kiểm định an toàn, quan trắc môi trường, chứng nhận ISO và huấn luyện ATVSLĐ."
+    : "Contact WebCare technical specialists for fast quotes on safety inspection, environmental monitoring, ISO certification, and HSE training.";
+  const alternates = buildAlternates(lang, "/lien-he", activeLangs.map((l) => l.code));
+
   return {
     title,
-    description: `Liên hệ với WebCare ${lang.toUpperCase()}`,
+    description,
+    alternates,
+    openGraph: {
+      title: `${title} | WebCare`,
+      description,
+      url: alternates.canonical as string,
+      locale: getOgLocale(lang),
+      type: "website",
+      images: [{ url: toAbsoluteUrl("/assets/hero.png"), width: 1200, height: 630, alt: title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} | WebCare`,
+      description,
+      images: [toAbsoluteUrl("/assets/hero.png")],
+    },
   };
 }
 
@@ -40,8 +63,14 @@ export default async function ContactPage({ params }: { params: Promise<{ lang: 
   // Default map to a central location if not provided
   const mapIframe = settings.mapIframe || "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3918.427618995574!2d106.70295191533423!3d10.855047292268482!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x317528e1d5a7d5b1%3A0x6e9f9024f0e5b7b0!2sVSIP%20I!5e0!3m2!1sen!2svn!4v1622616854992!5m2!1sen!2svn";
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: homeText, path: `/${lang}` },
+    { name: contactText, path: `/${lang}/lien-he` },
+  ]);
+
   return (
     <main className="contact-page-wrapper">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbJsonLd) }} />
       <section className="contact-hero">
         <div className="contact-hero-inner">
           <div className="contact-breadcrumb">

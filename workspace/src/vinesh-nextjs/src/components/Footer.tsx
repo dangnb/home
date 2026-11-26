@@ -25,6 +25,7 @@ export default function Footer({ settings, lang }: FooterProps) {
   const aboutStr = !isVi ? "About Us" : "Về chúng tôi";
   const serviceStr = !isVi ? "Products & Services" : "Sản phẩm & dịch vụ";
   const coursesStr = !isVi ? "Training Courses" : "Khóa học đào tạo";
+  const partnersStr = !isVi ? "Partners & Clients" : "Đối tác & Khách hàng";
   const contactStr = !isVi ? "Contact" : "Liên hệ";
 
   const infoTitle = !isVi ? "Contact Info" : "Thông tin liên hệ";
@@ -81,6 +82,7 @@ export default function Footer({ settings, lang }: FooterProps) {
               <li><Link href={`/${lang}#about`}><i className="ph ph-caret-right" style={{ fontSize: "14px" }}></i> {aboutStr}</Link></li>
               <li><Link href={`/${lang}#services`}><i className="ph ph-caret-right" style={{ fontSize: "14px" }}></i> {serviceStr}</Link></li>
               <li><Link href={`/${lang}/khoa-hoc`}><i className="ph ph-caret-right" style={{ fontSize: "14px" }}></i> {coursesStr}</Link></li>
+              <li><Link href={`/${lang}/doi-tac`}><i className="ph ph-caret-right" style={{ fontSize: "14px" }}></i> {partnersStr}</Link></li>
               <li><Link href={`/${lang}/lien-he`}><i className="ph ph-caret-right" style={{ fontSize: "14px" }}></i> {contactStr}</Link></li>
             </ul>
           </div>
